@@ -2,11 +2,16 @@ openapi: 3.0.0
 paths:
   /v1/quote:
     post:
-      operationId: createQuote
+      operationId: generate
       summary: Generate a new quote (single product)
       description: Generates a price quote for a single product based on specified
         information.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -43,7 +48,12 @@ paths:
       summary: Generate multiple quotes
       description: Generates price quotes for multiple products based on specified
         information.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -71,7 +81,12 @@ paths:
       summary: Generate a new quote (V2, single product)
       description: Generates a price quote for a single product using the V2 API
         endpoint. This endpoint calls the backend /quote/create/quote endpoint.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -109,7 +124,12 @@ paths:
       summary: Generate multiple quotes (V2)
       description: Generates price quotes for multiple products using the V2 API
         endpoint. This endpoint calls the backend /quote/create/quote endpoint.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -139,7 +159,12 @@ paths:
       description: This endpoint should be called whenever a change is made to the
         quote. Such as adding or removing a traveler, changing the trip dates,
         cost, destination or coverage options
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -176,7 +201,12 @@ paths:
       summary: Recalculate quote prices (V2)
       description: Recalculates the quote prices after making changes. This endpoint
         calls the backend /v2/quote/recalculate endpoint.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -207,6 +237,11 @@ paths:
       description: Relevant only for specific partners. This endpoint lists all the
         available insurance products based on destination and state of residency
       parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
         - name: residencyState
           required: false
           in: query
@@ -237,6 +272,11 @@ paths:
       description: Retrieves a specific quote from a multi-quote group using the group
         hash and quote hashcode. Returns the quote with links added.
       parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
         - name: groupHash
           required: true
           in: path
@@ -270,6 +310,11 @@ paths:
       description: Retrieves all quotes in a multi-quote group using the group hash.
         Returns all quotes with links added to each quote.
       parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
         - name: groupHash
           required: true
           in: path
@@ -303,7 +348,12 @@ paths:
 
 
         Payment token must be provided in the request body.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -332,7 +382,12 @@ paths:
       description: Saves and pays for a policy. If tripCost or addons are provided,
         the quote will be recalculated first. This endpoint calls the backend
         /v2/quote/saveAndPay endpoint.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -357,7 +412,7 @@ paths:
         - bearer: []
   /v1/advisor:
     post:
-      operationId: createOrUpdateAdvisor
+      operationId: generate
       summary: Create or update an advisor
       description: >
         A licensed travel advisor should undergo Faye's training every year.
@@ -365,7 +420,12 @@ paths:
         advisor saw the training. 
 
         AdvisorID should pass on every quote and purchase to relevant partners.
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -392,7 +452,12 @@ paths:
     delete:
       operationId: AdvisorController_deleteAdvisor
       summary: Delete an advisor
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -424,17 +489,20 @@ paths:
         reissued due to a change in the policy, the new policy will be returned
         as well as its history and any additional traveler information
       parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
         - name: policyCode
           required: true
           in: path
-          description: The policy code
           schema:
             type: string
         - name: email
-          required: true
-          in: path
-          description: Legacy path parameter (deprecated). Pass any value or the traveler
-            email.
+          required: false
+          in: query
+          description: The email is optional, can send a null
           schema: {}
       responses:
         "200":
@@ -471,10 +539,15 @@ paths:
         - Product
   /v1/partner:
     post:
-      operationId: createPartner
+      operationId: generate
       summary: Generate a new partner
       description: Generates a partner based on specified information (CreatePartnerDto)
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -521,7 +594,12 @@ paths:
       operationId: update
       summary: Update a partner
       description: Updates a partner based on specified information (UpdatePartnerDto)
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -565,10 +643,15 @@ paths:
         - bearer: []
   /v1/amendment:
     post:
-      operationId: createAmendmentQuote
+      operationId: generate
       summary: Calculate the amendment cost
       description: Generates a price quote based on specified amendment
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -601,10 +684,15 @@ paths:
         - bearer: []
   /v1/amendment/apply/changes:
     post:
-      operationId: applyAmendmentChanges
-      summary: Apply amendment changes
-      description: Applies the specified amendment changes to the policy
-      parameters: []
+      operationId: generate
+      summary: Calculate the amendment cost
+      description: Generates a price quote based on specified amendment
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -640,7 +728,12 @@ paths:
       operationId: cancel
       summary: Cancel a policy
       description: Cancels an existing policy
-      parameters: []
+      parameters:
+        - name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -674,8 +767,21 @@ paths:
         - bearer: []
 info:
   title: Faye Partner Sales API
-  description: Partner-facing gateway to the Empanda insurance system. Generate
-    quotes, purchase policies, and manage travel protection.
+  description: >-
+    <h3>Use of this API</h3>
+       <p>This API is intended for distribution partners of Faye. 
+       The API is mainly used to generate quotes and to purchase policies.</p>
+       <h3>What can you do with this API</h3>
+       <p>Calculate pricing, determine available addons, and purchase travel protection</p>
+       <h3>Credentials</h3>
+       <p>Access to the API requires a secret token.</p>
+       <h3>Payment Types</h3>
+       <p>Payment using <a href="https://api-reference.checkout.com/#tag/Tokens">CheckOut</a> or <a href="https://stripe.com/docs/api/tokens/create_card">Stripe</a> tokens or Stripe Connect.</p>
+       
+       <div style="text-align: center; margin-top: 30px;">
+         <h4 style="margin-bottom: 15px; color: #333;">Basic Quote to Purchase flow</h4>
+         <img src="/static/fapi-purches.drawio.png" alt="Basic Quote to Purchase flow" style="max-width: 100%; height: auto; border: 1px solid #e1e1e1; border-radius: 8px;" />
+       </div>
   version: "1.0"
   contact: {}
 tags:
@@ -820,8 +926,7 @@ components:
           description: Email address
           example: jane.doe@gmail.com
         dob:
-          type: string
-          format: date
+          type: date
           description: Date of birth
           example: 1980-11-25
       required:
@@ -850,13 +955,11 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: string
-          format: date
+          type: date
           description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: string
-          format: date
+          type: date
           description: Final day of trip
           example: 2023-05-30
         destination:
@@ -910,7 +1013,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         productCode:
           type: string
           deprecated: true
@@ -1092,13 +1195,11 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: string
-          format: date
+          type: date
           description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: string
-          format: date
+          type: date
           description: Final day of trip
           example: 2023-05-30
         destination:
@@ -1151,7 +1252,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         productCode:
           type: string
           deprecated: true
@@ -1386,14 +1487,12 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: string
-          format: date
+          type: date
           description: First day of trip (V1 format). Either departureDate or
             tripStartDate must be provided.
           example: 2023-05-18
         returnDate:
-          type: string
-          format: date
+          type: date
           description: Final day of trip (V1 format). Either returnDate or tripEndDate
             must be provided.
           example: 2023-05-30
@@ -1449,7 +1548,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         productCode:
           type: string
           deprecated: true
@@ -1501,7 +1600,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         residence:
           type: string
           description: Residence information (backward compatibility - accepts string). If
@@ -1552,14 +1651,12 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: string
-          format: date
+          type: date
           description: First day of trip (V1 format). Either departureDate or
             tripStartDate must be provided.
           example: 2023-05-18
         returnDate:
-          type: string
-          format: date
+          type: date
           description: Final day of trip (V1 format). Either returnDate or tripEndDate
             must be provided.
           example: 2023-05-30
@@ -1615,7 +1712,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         productCode:
           type: string
           deprecated: true
@@ -1668,7 +1765,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         residence:
           type: string
           description: Residence information (backward compatibility - accepts string). If
@@ -1719,13 +1816,11 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: string
-          format: date
+          type: date
           description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: string
-          format: date
+          type: date
           description: Final day of trip
           example: 2023-05-30
         destination:
@@ -1779,7 +1874,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         productCode:
           type: string
           deprecated: true
@@ -1973,13 +2068,11 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: string
-          format: date
+          type: date
           description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: string
-          format: date
+          type: date
           description: Final day of trip
           example: 2023-05-30
         destination:
@@ -2033,7 +2126,7 @@ components:
             - PR-SPORTS-01
           type: array
           items:
-            type: string
+            type: array
         productCode:
           type: string
           deprecated: true
@@ -2258,8 +2351,7 @@ components:
           description: Advisor website
           example: https://www.advisor-website.com
         trainingDate:
-          type: string
-          format: date
+          type: date
           description: Last date the advisor has done the mandatory training
           example: 2023-04-18
       required:
@@ -2274,8 +2366,7 @@ components:
         advisorId:
           type: string
         trainingDate:
-          type: string
-          format: date
+          type: Date
           example: 2023-04-18
         email:
           type: string
@@ -2458,6 +2549,7 @@ components:
         name:
           type: string
         type:
+          example: agency
           $ref: "#/components/schemas/PartnersTypeEnum"
         email:
           type: string
@@ -2472,9 +2564,10 @@ components:
         externalId:
           type: string
         source:
-          type: object
+          type: string
           description: "The source of the data example: salesforce"
         team:
+          example: west
           $ref: "#/components/schemas/TeamEnum"
         partnerIdentifier:
           type: string
@@ -2517,9 +2610,10 @@ components:
         externalId:
           type: string
         source:
-          type: object
+          type: string
           description: "The source of the data example: salesforce"
         team:
+          example: west
           $ref: "#/components/schemas/TeamEnum"
         partnerIdentifier:
           type: string
@@ -2636,3 +2730,4 @@ components:
         - cancelledAt
 security:
   - bearer: []
+
