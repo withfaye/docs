@@ -7,14 +7,14 @@ icon: "rocket"
 This guide shows the recommended V2 flow for new partner integrations.
 
 <Info>
-  Replace the sample dates, traveler details, product IDs, and tokens with values from your Faye onboarding package.
+  Replace the sample dates, traveler details, and tokens with values from your Faye onboarding package.
 </Info>
 
 ## 1. Send authenticated requests
 
 Faye gives each partner an environment-specific bearer token. Send it in the `Authorization` header.
 
-Open the generated endpoint page for [`POST /v2/quote`](/api-reference/quote/generate-a-new-quote-v2-single-product) when you want to test this request in the API playground.
+Open the generated endpoint page for [`POST /v2/quote/multi`](/api-reference/quote-&-save-v2/generate-multiple-quotes-v2) when you want to test this request in the API playground.
 
 ```bash
 export FAYE_BASE_URL="https://partnerapi.fayehq.com"
@@ -22,13 +22,13 @@ export FAYE_API_TOKEN="YOUR_STAGING_TOKEN"
 ```
 
 ```bash
-curl "$FAYE_BASE_URL/v2/quote" \
+curl "$FAYE_BASE_URL/v2/quote/multi" \
   -H "Authorization: Bearer $FAYE_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "tripStartDate": "2026-08-15",
-    "tripEndDate": "2026-08-22",
-    "destinations": [
+    "departureDate": "2026-08-15",
+    "returnDate": "2026-08-22",
+    "destination": [
       {
         "country": "FR",
         "label": "France"
@@ -48,33 +48,42 @@ curl "$FAYE_BASE_URL/v2/quote" \
         "isDriver": false
       }
     ],
-    "product": "PR-STANDARD-01",
     "tripCost": 5200,
     "coverageOptions": {
       "trcOption": {
         "selected": true
       }
     },
-    "timezone": "America/Los_Angeles",
-    "externalId": "booking_12345"
+    "timezone": "America/Los_Angeles"
   }'
 ```
 
-## 2. Store the quote hash and price
+## 2. Select a quote and store its hash
 
-The quote response includes the price, add-on availability, policy document links, and `quoteHash`.
+The response includes one item for each available product. Select an item from `quotes`, then store its nested `quote.quoteHash` and `quote.currentPrice`. Store `groupHash` if you need to retrieve or recalculate the full group. This example omits some response fields for brevity.
 
 ```json
 {
-  "currentPrice": 375.35,
-  "quoteHash": "abc123def456",
-  "policyExampleUrl": "https://example.com/sample-policy.pdf",
-  "quoteUrl": "https://example.com/quote.pdf",
-  "quotePageUrl": "https://example.com/quote"
+  "groupHash": "group123def456",
+  "isCompleted": false,
+  "quotes": [
+    {
+      "product": "PR-STANDARD-01",
+      "productName": "Faye Travel Protection",
+      "quote": {
+        "currentPrice": 375.35,
+        "quoteHash": "abc123def456",
+        "policyExampleUrl": "https://example.com/sample-policy.pdf",
+        "quoteUrl": "https://example.com/quote.pdf",
+        "quotePageUrl": "https://example.com/quote",
+        "offerDescription": {}
+      }
+    }
+  ]
 }
 ```
 
-Before purchase, show the traveler the price and make the `policyExampleUrl` available for review.
+Before purchase, show the traveler the selected price and make its `policyExampleUrl` available for review.
 
 ## 3. Tokenize the credit card
 
@@ -100,6 +109,13 @@ curl "$FAYE_BASE_URL/v2/purchase" \
   -H "Content-Type: application/json" \
   -d '{
     "policyCodeHash": "abc123def456",
+    "address": {
+      "country": "US",
+      "areaLevel1": "CA",
+      "city": "San Francisco",
+      "streetAndNumber": "123 Main St",
+      "zipCode": "94105"
+    },
     "paymentInfo": {
       "paymentService": "checkOut",
       "paymentToken": "tok_checkout_single_use_token"

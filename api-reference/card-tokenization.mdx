@@ -83,6 +83,8 @@ Send the token to Faye:
 }
 ```
 
+Include `address` with the main traveler's residence details if the quote does not already contain the full address.
+
 ## Stripe token
 
 Use Stripe only when Faye has configured your partner account for `paymentService: "stripe"`.
@@ -125,12 +127,12 @@ If your Stripe setup creates a PaymentIntent or PaymentMethod instead of a card 
 
 ## Server-side purchase example
 
-Your backend should receive only the quote hash and provider token from your checkout page.
+Your backend should receive the quote hash, provider token, and any residence address details that were not captured during quote creation.
 
 Use the [`POST /v2/purchase`](/api-reference/purchase/save-and-pay-for-a-quote-v2) reference page to test the final Faye request.
 
 ```js
-async function purchaseFayePolicy({ quoteHash, paymentToken }) {
+async function purchaseFayePolicy({ quoteHash, paymentToken, address }) {
   const response = await fetch(`${process.env.FAYE_BASE_URL}/v2/purchase`, {
     method: "POST",
     headers: {
@@ -139,6 +141,7 @@ async function purchaseFayePolicy({ quoteHash, paymentToken }) {
     },
     body: JSON.stringify({
       policyCodeHash: quoteHash,
+      address,
       paymentInfo: {
         paymentService: "checkOut",
         paymentToken

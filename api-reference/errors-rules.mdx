@@ -27,6 +27,7 @@ Use returned API messages as the source of truth. Product availability can vary 
 | Add-on | Rule |
 | --- | --- |
 | Cancel For Any Reason (CFAR) | Requires eligible trip cost and initial deposit date. Trip start must be at least 3 days away. |
+| Cancel For Work Reason | Purchase within 14 days of the initial trip deposit. Cancellation must be at least 48 hours before departure. |
 | Pre-existing conditions waiver | Purchase timing depends on state. Most states require purchase within 14 days of initial deposit. WA and MO allow 21 days. |
 | Trip cancellation | Faye recommends adding trip cancellation coverage for trips that start more than 72 hours after purchase. |
 | Rental car | Send car rental dates. Dates must be within trip dates, and end date must be after start date. |
@@ -46,7 +47,7 @@ These examples come from Faye's partner policy rules and may vary by product. Ch
 
 ## Quote errors
 
-Common [`POST /v1/quote`](/api-reference/quote/generate-a-new-quote-single-product), [`POST /v2/quote`](/api-reference/quote/generate-a-new-quote-v2-single-product), and [`POST /v2/quote/recalculate`](/api-reference/quote/recalculate-quote-prices-v2) errors include:
+Common [`POST /v1/quote`](/api-reference/quote/generate-a-new-quote-single-product), [`POST /v2/quote/multi`](/api-reference/quote-&-save-v2/generate-multiple-quotes-v2), and [`POST /v2/quote/recalculate`](/api-reference/quote-&-save-v2/recalculate-quote-prices-v2) errors include:
 
 | Message pattern | Meaning |
 | --- | --- |

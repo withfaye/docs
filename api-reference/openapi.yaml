@@ -2,12 +2,13 @@ openapi: 3.0.0
 paths:
   /v1/quote:
     post:
-      operationId: generate
+      operationId: generateQuote
       summary: Generate a new quote (single product)
       description: Generates a price quote for a single product based on specified
         information.
       parameters:
-        - name: Authorization
+        - &a1
+          name: Authorization
           in: header
           description: Bearer token
           schema:
@@ -38,119 +39,9 @@ paths:
                       person or $150,000 in total.
         "401":
           description: Unauthorized
-      tags:
+      tags: &a2
         - Quote
-      security:
-        - bearer: []
-  /v1/quote/multi:
-    post:
-      operationId: generateMulti
-      summary: Generate multiple quotes
-      description: Generates price quotes for multiple products based on specified
-        information.
-      parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateMultiQuoteDto"
-      responses:
-        "201":
-          description: The quotes have been successfully generated.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MultiQuoteResponseDto"
-        "400":
-          description: Unable to provide quotes for provided parameters
-        "401":
-          description: Unauthorized
-      tags:
-        - Quote
-      security:
-        - bearer: []
-  /v2/quote:
-    post:
-      operationId: generateV2
-      summary: Generate a new quote (V2, single product)
-      description: Generates a price quote for a single product using the V2 API
-        endpoint. This endpoint calls the backend /quote/create/quote endpoint.
-      parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateQuoteDtoV2"
-      responses:
-        "201":
-          description: The quote has been successfully generated.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CreateQuoteResponseDto"
-        "400":
-          description: Unable to provide quote for provided parameters
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  messages:
-                    type: string
-                    example: Trip start date is in the past. Trip cost cannot exceed $40,000 per
-                      person or $150,000 in total.
-        "401":
-          description: Unauthorized
-      tags:
-        - Quote
-        - Quote & Save V2
-      security:
-        - bearer: []
-  /v2/quote/multi:
-    post:
-      operationId: generateMultiV2
-      summary: Generate multiple quotes (V2)
-      description: Generates price quotes for multiple products using the V2 API
-        endpoint. This endpoint calls the backend /quote/create/quote endpoint.
-      parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateMultiQuoteDtoV2"
-      responses:
-        "201":
-          description: The quotes have been successfully generated.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MultiQuoteResponseDto"
-        "400":
-          description: Unable to provide quotes for provided parameters
-        "401":
-          description: Unauthorized
-      tags:
-        - Quote
-        - Quote & Save V2
-      security:
+      security: &a3
         - bearer: []
   /v1/quote/recalculate:
     post:
@@ -160,11 +51,7 @@ paths:
         quote. Such as adding or removing a traveler, changing the trip dates,
         cost, destination or coverage options
       parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
+        - *a1
       requestBody:
         required: true
         content:
@@ -191,45 +78,8 @@ paths:
                       person or $150,000 in total.
         "401":
           description: Unauthorized
-      tags:
-        - Quote
-      security:
-        - bearer: []
-  /v2/quote/recalculate:
-    post:
-      operationId: recalculateV2
-      summary: Recalculate quote prices (V2)
-      description: Recalculates the quote prices after making changes. This endpoint
-        calls the backend /v2/quote/recalculate endpoint.
-      parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RecalculateQuoteDtoV2"
-      responses:
-        "200":
-          description: The quote has been successfully recalculated. Always returns
-            MultiQuoteResponseDto.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MultiQuoteResponseDto"
-        "400":
-          description: Unable to recalculate quote for provided parameters
-        "401":
-          description: Unauthorized
-      tags:
-        - Quote
-        - Quote & Save V2
-      security:
-        - bearer: []
+      tags: *a2
+      security: *a3
   /v1/quote/products:
     get:
       operationId: QuoteController_getProducts
@@ -237,11 +87,7 @@ paths:
       description: Relevant only for specific partners. This endpoint lists all the
         available insurance products based on destination and state of residency
       parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
+        - *a1
         - name: residencyState
           required: false
           in: query
@@ -261,18 +107,101 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PartnerProduct"
-      tags:
-        - Quote
-      security:
+      tags: *a2
+      security: *a3
+  /v1/advisor:
+    post:
+      operationId: createOrUpdateAdvisor
+      summary: Create or update an advisor
+      description: >
+        A licensed travel advisor should undergo Faye's training every year.
+        When creating or updating an advisor, the partner declares that the
+        advisor saw the training. 
+
+        AdvisorID should pass on every quote and purchase to relevant partners.
+      parameters:
+        - &a4
+          name: Authorization
+          in: header
+          description: Bearer token
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiAdvisorDto"
+      responses:
+        "200":
+          description: Advisor has been successfully created or updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisorResponseDto"
+        "400":
+          description: Some of the required fields are missing (first and last name, email)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefaultExceptionForSwagger"
+      tags: &a5
+        - Advisor
+      security: &a6
         - bearer: []
+    delete:
+      operationId: AdvisorController_deleteAdvisor
+      summary: Delete an advisor
+      parameters:
+        - *a4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAdvisorRequest"
+      responses:
+        "200":
+          description: The advisor was deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteAdvisorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefaultExceptionForSwagger"
+      tags: *a5
+      security: *a6
+  /v1/product:
+    get:
+      operationId: ProductController_getProducts
+      summary: Get all products
+      description: Relevant only for specific partners. This endpoint lists all the
+        available insurance products
+      parameters: []
+      responses:
+        "200":
+          description: The products have been successfully retrieved.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerProduct"
+      tags:
+        - Product
   /v2/quote/multi/{groupHash}/{hashcode}:
     get:
       operationId: getMultiQuoteByHashcode
       summary: Get quote from multi-quote by hashcode
       description: Retrieves a specific quote from a multi-quote group using the group
-        hash and quote hashcode. Returns the quote with links added.
+        hash and quote hashcode.
       parameters:
-        - name: Authorization
+        - &a7
+          name: Authorization
           in: header
           description: Bearer token
           schema:
@@ -298,23 +227,17 @@ paths:
           description: Unauthorized
         "404":
           description: Quote not found
-      tags:
-        - Quote
+      tags: &a8
         - Quote & Save V2
-      security:
+      security: &a9
         - bearer: []
   /v2/quote/multi/{groupHash}:
     get:
       operationId: getMultiQuoteByGroupHash
       summary: Get multi-quote by group hash
       description: Retrieves all quotes in a multi-quote group using the group hash.
-        Returns all quotes with links added to each quote.
       parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
+        - *a7
         - name: groupHash
           required: true
           in: path
@@ -331,11 +254,62 @@ paths:
           description: Unauthorized
         "404":
           description: Multi-quote not found
-      tags:
-        - Quote
-        - Quote & Save V2
-      security:
-        - bearer: []
+      tags: *a8
+      security: *a9
+  /v2/quote/multi:
+    post:
+      operationId: generateMultiV2
+      summary: Generate multiple quotes (V2)
+      description: Generates price quotes for multiple products using the V2 API endpoint.
+      parameters:
+        - *a7
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMultiQuoteDtoV2"
+      responses:
+        "201":
+          description: The quotes have been successfully generated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MultiQuoteResponseDto"
+        "400":
+          description: Unable to provide quotes for provided parameters
+        "401":
+          description: Unauthorized
+      tags: *a8
+      security: *a9
+  /v2/quote/recalculate:
+    post:
+      operationId: recalculateV2
+      summary: Recalculate quote prices (V2)
+      description: Recalculates the quote prices after making changes. This endpoint
+        calls the backend /v2/quote/recalculate endpoint.
+      parameters:
+        - *a7
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecalculateQuoteDtoV2"
+      responses:
+        "200":
+          description: The quote has been successfully recalculated. Always returns
+            MultiQuoteResponseDto.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MultiQuoteResponseDto"
+        "400":
+          description: Unable to recalculate quote for provided parameters
+        "401":
+          description: Unauthorized
+      tags: *a8
+      security: *a9
   /v1/purchase:
     post:
       operationId: complete
@@ -349,7 +323,8 @@ paths:
 
         Payment token must be provided in the request body.
       parameters:
-        - name: Authorization
+        - &a10
+          name: Authorization
           in: header
           description: Bearer token
           schema:
@@ -373,21 +348,18 @@ paths:
           description: Payment failed
       tags:
         - Purchase
-      security:
+      security: &a11
         - bearer: []
   /v2/purchase:
     post:
       operationId: saveAndPayV2
       summary: Save and pay for a quote (V2)
-      description: Saves and pays for a policy. If tripCost or addons are provided,
-        the quote will be recalculated first. This endpoint calls the backend
-        /v2/quote/saveAndPay endpoint.
+      description: "Saves and pays for a policy. This endpoint calls the backend
+        /v2/quote/saveAndPay endpoint. Note: if address information doesn`t
+        given in the create quote flow endpoint, then its need to be given now
+        in this endpoint"
       parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
+        - *a10
       requestBody:
         required: true
         content:
@@ -408,79 +380,7 @@ paths:
       tags:
         - Purchase
         - Quote & Save V2
-      security:
-        - bearer: []
-  /v1/advisor:
-    post:
-      operationId: generate
-      summary: Create or update an advisor
-      description: >
-        A licensed travel advisor should undergo Faye's training every year.
-        When creating or updating an advisor, the partner declares that the
-        advisor saw the training. 
-
-        AdvisorID should pass on every quote and purchase to relevant partners.
-      parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApiAdvisorDto"
-      responses:
-        "200":
-          description: Advisor has been successfully created or updated.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AdvisorResponseDto"
-        "400":
-          description: Some of the required fields are missing (first and last name, email)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DefaultExceptionForSwagger"
-      tags:
-        - Advisor
-      security:
-        - bearer: []
-    delete:
-      operationId: AdvisorController_deleteAdvisor
-      summary: Delete an advisor
-      parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DeleteAdvisorRequest"
-      responses:
-        "200":
-          description: The advisor was deleted successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DeleteAdvisorResponse"
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DefaultExceptionForSwagger"
-      tags:
-        - Advisor
-      security:
-        - bearer: []
+      security: *a11
   /v1/policy/code/{policyCode}/email/{email}:
     get:
       operationId: PolicyController_getPolicy
@@ -497,12 +397,14 @@ paths:
         - name: policyCode
           required: true
           in: path
+          description: The policy code
           schema:
             type: string
         - name: email
           required: false
-          in: query
-          description: The email is optional, can send a null
+          in: path
+          description: Deprecated legacy path parameter. The value is ignored - it can be
+            omitted or set to any value.
           schema: {}
       responses:
         "200":
@@ -519,31 +421,14 @@ paths:
         - Policy
       security:
         - bearer: []
-  /v1/product:
-    get:
-      operationId: ProductController_getProducts
-      summary: Get all products
-      description: Relevant only for specific partners. This endpoint lists all the
-        available insurance products
-      parameters: []
-      responses:
-        "200":
-          description: The products have been successfully retrieved.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PartnerProduct"
-      tags:
-        - Product
   /v1/partner:
     post:
-      operationId: generate
+      operationId: createPartner
       summary: Generate a new partner
       description: Generates a partner based on specified information (CreatePartnerDto)
       parameters:
-        - name: Authorization
+        - &a12
+          name: Authorization
           in: header
           description: Bearer token
           schema:
@@ -586,20 +471,16 @@ paths:
                     example: Bad Request
         "401":
           description: Unauthorized
-      tags:
+      tags: &a13
         - Partner
-      security:
+      security: &a14
         - bearer: []
     put:
-      operationId: update
+      operationId: updatePartner
       summary: Update a partner
       description: Updates a partner based on specified information (UpdatePartnerDto)
       parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
+        - *a12
       requestBody:
         required: true
         content:
@@ -637,17 +518,18 @@ paths:
                     example: Bad Request
         "401":
           description: Unauthorized
-      tags:
-        - Partner
-      security:
-        - bearer: []
+        "403":
+          description: Forbidden – partner not allowed to change UTM source
+      tags: *a13
+      security: *a14
   /v1/amendment:
     post:
-      operationId: generate
+      operationId: createAmendmentQuote
       summary: Calculate the amendment cost
       description: Generates a price quote based on specified amendment
       parameters:
-        - name: Authorization
+        - &a15
+          name: Authorization
           in: header
           description: Bearer token
           schema:
@@ -678,21 +560,17 @@ paths:
                       person or $150,000 in total.
         "401":
           description: Unauthorized
-      tags:
+      tags: &a16
         - Amendment
-      security:
+      security: &a17
         - bearer: []
   /v1/amendment/apply/changes:
     post:
-      operationId: generate
-      summary: Calculate the amendment cost
-      description: Generates a price quote based on specified amendment
+      operationId: applyAmendmentChanges
+      summary: Apply amendment changes
+      description: Applies the specified amendment changes to the policy
       parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
+        - *a15
       requestBody:
         required: true
         content:
@@ -701,11 +579,11 @@ paths:
               $ref: "#/components/schemas/ApplyChangeDto"
       responses:
         "201":
-          description: The amendment quote has been successfully generated.
+          description: The amendment changes have been successfully applied.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CreateAmendmentQuoteResponseDto"
+                $ref: "#/components/schemas/ApplyAmendmentResponse"
         "400":
           description: Unable to provide amendment quote for provided parameters
           content:
@@ -719,21 +597,15 @@ paths:
                       person or $150,000 in total.
         "401":
           description: Unauthorized
-      tags:
-        - Amendment
-      security:
-        - bearer: []
+      tags: *a16
+      security: *a17
   /v1/amendment/cancel:
     delete:
       operationId: cancel
       summary: Cancel a policy
       description: Cancels an existing policy
       parameters:
-        - name: Authorization
-          in: header
-          description: Bearer token
-          schema:
-            type: string
+        - *a15
       requestBody:
         required: true
         content:
@@ -761,27 +633,12 @@ paths:
           description: Unauthorized
         "404":
           description: Policy not found
-      tags:
-        - Amendment
-      security:
-        - bearer: []
+      tags: *a16
+      security: *a17
 info:
   title: Faye Partner Sales API
-  description: >-
-    <h3>Use of this API</h3>
-       <p>This API is intended for distribution partners of Faye. 
-       The API is mainly used to generate quotes and to purchase policies.</p>
-       <h3>What can you do with this API</h3>
-       <p>Calculate pricing, determine available addons, and purchase travel protection</p>
-       <h3>Credentials</h3>
-       <p>Access to the API requires a secret token.</p>
-       <h3>Payment Types</h3>
-       <p>Payment using <a href="https://api-reference.checkout.com/#tag/Tokens">CheckOut</a> or <a href="https://stripe.com/docs/api/tokens/create_card">Stripe</a> tokens or Stripe Connect.</p>
-       
-       <div style="text-align: center; margin-top: 30px;">
-         <h4 style="margin-bottom: 15px; color: #333;">Basic Quote to Purchase flow</h4>
-         <img src="/static/fapi-purches.drawio.png" alt="Basic Quote to Purchase flow" style="max-width: 100%; height: auto; border: 1px solid #e1e1e1; border-radius: 8px;" />
-       </div>
+  description: Partner-facing gateway to the Empanda insurance system. Generate
+    quotes, purchase policies, and manage travel protection.
   version: "1.0"
   contact: {}
 tags:
@@ -828,7 +685,7 @@ components:
           type: boolean
           description: If this option is desired
           example: false
-    CfarCoverageOptionRequestDto:
+    InitialDepositBaseCoverageOptionRequestDto:
       type: object
       properties:
         selected:
@@ -884,18 +741,25 @@ components:
           allOf:
             - $ref: "#/components/schemas/StandardCoverageOptionRequestDto"
         trcOption:
-          description: Trip cancelation coverage is recommended to be added for every trip
-            that starts more than 72 hours from purchase. Covers up to 100% of
-            the trip cost in case of cancelation from covered reason.
+          description: Trip cancellation coverage is recommended to be added for every
+            trip that starts more than 72 hours from purchase. Covers up to 100%
+            of the trip cost in case of cancelation from covered reason.
           allOf:
             - $ref: "#/components/schemas/StandardCoverageOptionRequestDto"
         cfarOption:
           description: Cancel for any reason only if purchased within 14 days of your
-            initial trip deposit and the cancelation is at least 48 hours before
-            the departure date. Please do not suggest if quote is generated less
-            than 48 hours before lift-off.
+            initial trip deposit and the cancellation is at least 48 hours
+            before the departure date. Please do not suggest if quote is
+            generated less than 48 hours before lift-off.
           allOf:
-            - $ref: "#/components/schemas/CfarCoverageOptionRequestDto"
+            - $ref: "#/components/schemas/InitialDepositBaseCoverageOptionRequestDto"
+        cfwrOption:
+          description: Cancel for work reason only if purchased within 14 days of your
+            initial trip deposit and the cancellation is at least 48 hours
+            before the departure date. Please do not suggest if quote is
+            generated less than 48 hours before lift-off.
+          allOf:
+            - $ref: "#/components/schemas/InitialDepositBaseCoverageOptionRequestDto"
         adventureOption:
           description: Medical and transportation coverage for participating in an
             adventure or extreme sport.
@@ -903,6 +767,10 @@ components:
             - $ref: "#/components/schemas/StandardCoverageOptionRequestDto"
         vacationRentalOption:
           description: Coverage for a vacation rental property.
+          allOf:
+            - $ref: "#/components/schemas/StandardCoverageOptionRequestDto"
+        medicalUpgrade:
+          description: Coverage for a medical upgrade coverage.
           allOf:
             - $ref: "#/components/schemas/StandardCoverageOptionRequestDto"
         carRentalOption:
@@ -926,7 +794,8 @@ components:
           description: Email address
           example: jane.doe@gmail.com
         dob:
-          type: date
+          type: string
+          format: date
           description: Date of birth
           example: 1980-11-25
       required:
@@ -955,11 +824,13 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: date
+          type: string
+          format: date
           description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: date
+          type: string
+          format: date
           description: Final day of trip
           example: 2023-05-30
         destination:
@@ -990,7 +861,7 @@ components:
           type: string
           description: Product ID - relevant only for specific partners. Single product
             for single quote.
-          enum:
+          enum: &a18
             - PR-STANDARD-01
             - PR-SPORTS-01
             - PR-CFAR-01
@@ -1008,12 +879,12 @@ components:
           description: Array of product IDs or group names for multi-quote. If provided,
             will create quotes for all products. Can contain ProductIdEnum
             values or group names.
-          example:
+          example: &a19
             - PR-STANDARD-01
             - PR-SPORTS-01
           type: array
           items:
-            type: array
+            type: string
         productCode:
           type: string
           deprecated: true
@@ -1032,7 +903,7 @@ components:
             sensitive. If the full date of birth is missing, you can select Jan
             1st of the relevant year. Either this field or travelerDetails must
             be provided
-          example:
+          example: &a20
             - 1965-12-01
             - 1965-07-23
           type: array
@@ -1116,16 +987,23 @@ components:
           allOf:
             - $ref: "#/components/schemas/StandardCoverageOptionDto"
         trcOption:
-          description: Trip cancelation coverage is recommended to be added for every trip
-            that starts more than 72 hours from purchase. Covers up to 100% of
-            the trip cost in case of cancelation from covered reason.
+          description: Trip cancellation coverage is recommended to be added for every
+            trip that starts more than 72 hours from purchase. Covers up to 100%
+            of the trip cost in case of cancelation from covered reason.
           allOf:
             - $ref: "#/components/schemas/StandardCoverageOptionDto"
         cfarOption:
           description: Cancel for any reason only if purchased within 14 days of your
-            initial trip deposit and the cancelation is at least 48 hours before
-            the departure date. Please do not suggest if quote is generated less
-            than 48 hours before lift-off.
+            initial trip deposit and the cancellation is at least 48 hours
+            before the departure date. Please do not suggest if quote is
+            generated less than 48 hours before lift-off.
+          allOf:
+            - $ref: "#/components/schemas/StandardCoverageOptionDto"
+        cfwrOption:
+          description: Cancel for work reason only if purchased within 14 days of your
+            initial trip deposit and the cancellation is at least 48 hours
+            before the departure date. Please do not suggest if quote is
+            generated less than 48 hours before lift-off.
           allOf:
             - $ref: "#/components/schemas/StandardCoverageOptionDto"
         adventureOption:
@@ -1142,13 +1020,19 @@ components:
             number of cars.
           allOf:
             - $ref: "#/components/schemas/CarRentalCoverageDto"
+        medicalUpgrade:
+          description: Coverage for a medical upgrade coverage.
+          allOf:
+            - $ref: "#/components/schemas/StandardCoverageOptionDto"
       required:
         - petOption
         - trcOption
         - cfarOption
+        - cfwrOption
         - adventureOption
         - vacationRentalOption
         - carRentalOption
+        - medicalUpgrade
     CreateQuoteResponseDto:
       type: object
       properties:
@@ -1180,6 +1064,9 @@ components:
           type: string
           description: Quote hash identifier for this quote
           example: abc123def456
+        offerDescription:
+          type: object
+          description: Offer page V5 for this quote
       required:
         - currentPrice
         - coverageOptions
@@ -1187,7 +1074,8 @@ components:
         - quoteUrl
         - quotePageUrl
         - quoteHash
-    CreateMultiQuoteDto:
+        - offerDescription
+    RecalculateRequest:
       type: object
       properties:
         advisorId:
@@ -1195,11 +1083,13 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: date
+          type: string
+          format: date
           description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: date
+          type: string
+          format: date
           description: Final day of trip
           example: 2023-05-30
         destination:
@@ -1228,31 +1118,18 @@ components:
             - $ref: "#/components/schemas/AddonsRequestDto"
         productId:
           type: string
-          description: Product ID is not allowed for multi-quote. Use productIds instead.
-          enum:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-            - PR-CFAR-01
-            - PR-STANDARD-DO
-            - PR-SPORTS-DO
-            - PR-CFAR-DO
-            - PR-STR
-            - PR-GENERAL-STR
-            - RETAIL
-            - PR-FirstCountrywide
-            - PR-ForwardCountrywide
-            - PR-FlagshipCountrywide
+          description: Product ID - relevant only for specific partners. Single product
+            for single quote.
+          enum: *a18
           example: PR-STANDARD-01
         productIds:
-          description: Array of product IDs or group names for multi-quote. Required for
-            multi-quote endpoint. Must contain at least 1 product. Can contain
-            ProductIdEnum values or group names.
-          example:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
+          description: Array of product IDs or group names for multi-quote. If provided,
+            will create quotes for all products. Can contain ProductIdEnum
+            values or group names.
+          example: *a19
           type: array
           items:
-            type: array
+            type: string
         productCode:
           type: string
           deprecated: true
@@ -1271,9 +1148,7 @@ components:
             sensitive. If the full date of birth is missing, you can select Jan
             1st of the relevant year. Either this field or travelerDetails must
             be provided
-          example:
-            - 1965-12-01
-            - 1965-07-23
+          example: *a20
           type: array
           items:
             type: number
@@ -1308,6 +1183,119 @@ components:
         - residence
         - travelerDobs
         - travelerDetails
+    PartnerProduct:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+    ApiAdvisorDto:
+      type: object
+      properties:
+        advisorId:
+          type: string
+          description: The identity of the advisor is set by the partner.
+          example: abcd1234
+        firstName:
+          type: string
+          description: First name. Mandatory for advisor creation
+          example: Jane
+        lastName:
+          type: string
+          description: Last name. Mandatory for advisor creation
+          example: Foster
+        email:
+          type: string
+          description: Advisor's email. Mandatory for advisor creation
+          example: abcd@gmail.com
+        website:
+          type: string
+          description: Advisor website
+          example: https://www.advisor-website.com
+        trainingDate:
+          type: string
+          format: date
+          description: Last date the advisor has done the mandatory training
+          example: 2023-04-18
+      required:
+        - advisorId
+        - firstName
+        - lastName
+        - email
+        - trainingDate
+    AdvisorResponseDto:
+      type: object
+      properties:
+        advisorId:
+          type: string
+        trainingDate:
+          type: string
+          format: date
+          example: 2023-04-18
+        email:
+          type: string
+        lastName:
+          type: string
+        firstName:
+          type: string
+        website:
+          type: string
+        status:
+          type: string
+          description: Active or disabled.
+      required:
+        - advisorId
+        - trainingDate
+        - email
+        - lastName
+        - firstName
+        - website
+        - status
+    DefaultExceptionForSwagger:
+      type: object
+      properties:
+        statusCode:
+          type: number
+          description: HTTP status code
+          example: 404
+        message:
+          type: string
+          description: Error details
+          example: The requested resource was not found
+        error:
+          type: string
+          description: Error message
+          example: Not Found
+      required:
+        - statusCode
+        - message
+        - error
+    DeleteAdvisorRequest:
+      type: object
+      properties:
+        advisorId:
+          type: string
+          description: External advisor ID
+        reason:
+          type: string
+          description: Reason for deletion. Not mandatory
+      required:
+        - advisorId
+    DeleteAdvisorResponse:
+      type: object
+      properties:
+        advisorId:
+          type: string
+          description: External advisor ID
+        status:
+          type: string
+      required:
+        - advisorId
+        - status
     MultiQuoteItemDto:
       type: object
       properties:
@@ -1327,21 +1315,19 @@ components:
             - PR-ForwardCountrywide
             - PR-FlagshipCountrywide
           description: Product ID for this quote
+        productName:
+          type: string
+          description: Product name for this quote
         quote:
           description: Quote details. Only present when there is no error.
           allOf:
             - $ref: "#/components/schemas/CreateQuoteResponseDto"
-        status:
-          type: string
-          enum:
-            - offer
-            - quote
-          description: Status of the quote - "offer" or "quote"
         error:
           type: string
           description: Error message if recalculation failed for this quote
       required:
         - product
+        - productName
     MultiQuoteResponseDto:
       type: object
       properties:
@@ -1429,6 +1415,11 @@ components:
           description: Street address and number
           example: 123 Main St
           nullable: true
+        city:
+          type: string
+          description: City
+          example: San Francisco
+          nullable: true
         apartment:
           type: string
           description: Apartment or unit number
@@ -1449,7 +1440,8 @@ components:
           example: 1985-05-15
         firstName:
           type: string
-          description: First name
+          description: First name. Required for real travellers; omit when
+            isPlaceHolderTraveller is true.
           example: John
         email:
           type: string
@@ -1457,7 +1449,8 @@ components:
           example: john.doe@example.com
         lastName:
           type: string
-          description: Last name
+          description: Last name. Required for real travellers; omit when
+            isPlaceHolderTraveller is true.
           example: Doe
         isDriver:
           type: boolean
@@ -1475,174 +1468,6 @@ components:
           description: Whether this is a placeholder traveller
       required:
         - dateOfBirth
-        - firstName
-        - lastName
-        - isDriver
-        - mainTraveller
-    CreateQuoteDtoV2:
-      type: object
-      properties:
-        advisorId:
-          type: string
-          description: A unique identifier for the agent triggering this quote
-          example: "123456"
-        departureDate:
-          type: date
-          description: First day of trip (V1 format). Either departureDate or
-            tripStartDate must be provided.
-          example: 2023-05-18
-        returnDate:
-          type: date
-          description: Final day of trip (V1 format). Either returnDate or tripEndDate
-            must be provided.
-          example: 2023-05-30
-        destination:
-          description: Array of travel destinations (V1 format). Either destination or
-            destinations must be provided. Each destination must provide either
-            a country code (Alpha-2 format like US, AU) or googlePlaceId. State
-            (areaLevel1) is optional for US destinations.
-          type: array
-          items:
-            $ref: "#/components/schemas/Destination"
-        tripCost:
-          type: number
-          description: Value of non-refundable trip costs in $USD. Minimum $1000. Maximum
-            is $150,000 or $50,000 per traveler (the lower between them)
-          example: "5200"
-        coverageOptions:
-          description: >
-            Addons to add to the base coverage. 
-
-            Recommended to add trcOption for every quote that departs more than
-            72 hours from purchase.
-
-            After changing the add-ons - please call recalculate endpoint.
-
-            See https://www.withfaye.com/coverage/ for details of coverage
-          allOf:
-            - $ref: "#/components/schemas/AddonsRequestDto"
-        productId:
-          type: string
-          description: Product ID - relevant only for specific partners. Single product
-            for single quote.
-          enum:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-            - PR-CFAR-01
-            - PR-STANDARD-DO
-            - PR-SPORTS-DO
-            - PR-CFAR-DO
-            - PR-STR
-            - PR-GENERAL-STR
-            - RETAIL
-            - PR-FirstCountrywide
-            - PR-ForwardCountrywide
-            - PR-FlagshipCountrywide
-          example: PR-STANDARD-01
-        productIds:
-          description: Array of product IDs or group names for multi-quote. If provided,
-            will create quotes for all products. Can contain ProductIdEnum
-            values or group names.
-          example:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-          type: array
-          items:
-            type: array
-        productCode:
-          type: string
-          deprecated: true
-          description: The product code to quote for, this field is no longer used
-        timezone:
-          type: string
-          description: Timezone for the trip dates (IANA timezone identifier)
-          example: America/New_York
-        tripStartDate:
-          type: string
-          description: Start date of the trip in ISO format (V2 format). Either
-            departureDate or tripStartDate must be provided.
-          example: 2024-06-15
-        tripEndDate:
-          type: string
-          description: End date of the trip in ISO format (V2 format). Either returnDate
-            or tripEndDate must be provided.
-          example: 2024-06-30
-        destinations:
-          description: List of destinations (V2 format). Either destination or
-            destinations must be provided.
-          type: array
-          items:
-            $ref: "#/components/schemas/PlaceDetailsDtoV2"
-        product:
-          type: string
-          description: Type of policy product (mapped from productId). Single product for
-            single quote.
-          enum:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-            - PR-CFAR-01
-            - PR-STANDARD-DO
-            - PR-SPORTS-DO
-            - PR-CFAR-DO
-            - PR-STR
-            - PR-GENERAL-STR
-            - RETAIL
-            - PR-FirstCountrywide
-            - PR-ForwardCountrywide
-            - PR-FlagshipCountrywide
-          example: PR-STANDARD-01
-        products:
-          description: Array of policy products or group names (V2 format). Same as
-            productIds - one of productId, productIds, product, or products must
-            be provided. Can contain ProductIdEnum values or group names.
-          example:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-          type: array
-          items:
-            type: array
-        residence:
-          type: string
-          description: Residence information (backward compatibility - accepts string). If
-            provided, it will be used as areaLevel1 in residency. Either
-            residence (string) or residency must be provided.
-          example: CA
-        residency:
-          description: Residency details. areaLevel1 is mandatory, all other fields are
-            optional. Either residence (string) or residency must be provided.
-          allOf:
-            - $ref: "#/components/schemas/ResidencyDtoV2"
-        travellers:
-          description: List of travellers
-          type: array
-          items:
-            $ref: "#/components/schemas/TravellerDtoV2"
-        travelerDetails:
-          description: "Personal details of policyholders (V1 format). Will be converted
-            to travellers if travellers is not provided. Note: the first
-            policyholder is the primary policyholder."
-          type: array
-          items:
-            $ref: "#/components/schemas/ProspectiveCustomerDto"
-        policyCodeHash:
-          type: string
-          description: Policy code hash
-        utms:
-          description: UTM tracking parameters
-          type: array
-          items:
-            $ref: "#/components/schemas/UtmDto"
-        noTravellers:
-          type: number
-          description: The number of travellers
-          example: 2
-      required:
-        - productCode
-        - tripStartDate
-        - tripEndDate
-        - destinations
-        - travellers
-        - travelerDetails
     CreateMultiQuoteDtoV2:
       type: object
       properties:
@@ -1651,23 +1476,15 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: date
-          description: First day of trip (V1 format). Either departureDate or
-            tripStartDate must be provided.
+          type: string
+          format: date
+          description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: date
-          description: Final day of trip (V1 format). Either returnDate or tripEndDate
-            must be provided.
+          type: string
+          format: date
+          description: Final day of trip
           example: 2023-05-30
-        destination:
-          description: Array of travel destinations (V1 format). Either destination or
-            destinations must be provided. Each destination must provide either
-            a country code (Alpha-2 format like US, AU) or googlePlaceId. State
-            (areaLevel1) is optional for US destinations.
-          type: array
-          items:
-            $ref: "#/components/schemas/Destination"
         tripCost:
           type: number
           description: Value of non-refundable trip costs in $USD. Minimum $1000. Maximum
@@ -1685,87 +1502,16 @@ components:
             See https://www.withfaye.com/coverage/ for details of coverage
           allOf:
             - $ref: "#/components/schemas/AddonsRequestDto"
-        productId:
-          type: string
-          description: Product ID is not allowed for multi-quote. Use productIds or
-            products instead.
-          enum:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-            - PR-CFAR-01
-            - PR-STANDARD-DO
-            - PR-SPORTS-DO
-            - PR-CFAR-DO
-            - PR-STR
-            - PR-GENERAL-STR
-            - RETAIL
-            - PR-FirstCountrywide
-            - PR-ForwardCountrywide
-            - PR-FlagshipCountrywide
-          example: PR-STANDARD-01
-        productIds:
-          description: Array of product IDs or group names for multi-quote (from base
-            class). Required for multi-quote endpoint. Must contain at least 1
-            product. Can contain ProductIdEnum values or group names.
-          example:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-          type: array
-          items:
-            type: array
-        productCode:
-          type: string
-          deprecated: true
-          description: The product code to quote for, this field is no longer used
         timezone:
           type: string
           description: Timezone for the trip dates (IANA timezone identifier)
           example: America/New_York
-        tripStartDate:
-          type: string
-          description: Start date of the trip in ISO format (V2 format). Either
-            departureDate or tripStartDate must be provided.
-          example: 2024-06-15
-        tripEndDate:
-          type: string
-          description: End date of the trip in ISO format (V2 format). Either returnDate
-            or tripEndDate must be provided.
-          example: 2024-06-30
-        destinations:
+        destination:
           description: List of destinations (V2 format). Either destination or
             destinations must be provided.
           type: array
           items:
             $ref: "#/components/schemas/PlaceDetailsDtoV2"
-        product:
-          type: string
-          description: Product is not allowed for multi-quote. Use productIds or products
-            instead.
-          enum:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-            - PR-CFAR-01
-            - PR-STANDARD-DO
-            - PR-SPORTS-DO
-            - PR-CFAR-DO
-            - PR-STR
-            - PR-GENERAL-STR
-            - RETAIL
-            - PR-FirstCountrywide
-            - PR-ForwardCountrywide
-            - PR-FlagshipCountrywide
-          example: PR-STANDARD-01
-        products:
-          description: Array of policy products or group names for multi-quote (V2
-            format). Same as productIds. Required for multi-quote endpoint. Must
-            contain at least 1 product. Can contain ProductIdEnum values or
-            group names.
-          example:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-          type: array
-          items:
-            type: array
         residence:
           type: string
           description: Residence information (backward compatibility - accepts string). If
@@ -1782,16 +1528,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TravellerDtoV2"
-        travelerDetails:
-          description: "Personal details of policyholders (V1 format). Will be converted
-            to travellers if travellers is not provided. Note: the first
-            policyholder is the primary policyholder."
-          type: array
-          items:
-            $ref: "#/components/schemas/ProspectiveCustomerDto"
-        policyCodeHash:
-          type: string
-          description: Policy code hash
         utms:
           description: UTM tracking parameters
           type: array
@@ -1801,209 +1537,33 @@ components:
           type: number
           description: The number of travellers
           example: 2
-      required:
-        - productCode
-        - tripStartDate
-        - tripEndDate
-        - destinations
-        - travellers
-        - travelerDetails
-    RecalculateRequest:
-      type: object
-      properties:
-        advisorId:
-          type: string
-          description: A unique identifier for the agent triggering this quote
-          example: "123456"
-        departureDate:
-          type: date
-          description: First day of trip
-          example: 2023-05-18
-        returnDate:
-          type: date
-          description: Final day of trip
-          example: 2023-05-30
-        destination:
-          description: Array of travel destinations. Each destination must provide either
-            a country code (Alpha-2 format like US, AU) or googlePlaceId. State
-            (areaLevel1) is optional for US destinations.
-          type: array
-          items:
-            $ref: "#/components/schemas/Destination"
-        tripCost:
-          type: number
-          description: Value of non-refundable trip costs in $USD. Minimum $1000. Maximum
-            is $150,000 or $50,000 per traveler (the lower between them)
-          example: "5200"
-        coverageOptions:
-          description: >
-            Addons to add to the base coverage. 
-
-            Recommended to add trcOption for every quote that departs more than
-            72 hours from purchase.
-
-            After changing the add-ons - please call recalculate endpoint.
-
-            See https://www.withfaye.com/coverage/ for details of coverage
-          allOf:
-            - $ref: "#/components/schemas/AddonsRequestDto"
-        productId:
-          type: string
-          description: Product ID - relevant only for specific partners. Single product
-            for single quote.
-          enum:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-            - PR-CFAR-01
-            - PR-STANDARD-DO
-            - PR-SPORTS-DO
-            - PR-CFAR-DO
-            - PR-STR
-            - PR-GENERAL-STR
-            - RETAIL
-            - PR-FirstCountrywide
-            - PR-ForwardCountrywide
-            - PR-FlagshipCountrywide
-          example: PR-STANDARD-01
-        productIds:
-          description: Array of product IDs or group names for multi-quote. If provided,
-            will create quotes for all products. Can contain ProductIdEnum
-            values or group names.
-          example:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-          type: array
-          items:
-            type: array
-        productCode:
-          type: string
-          deprecated: true
-          description: The product code to quote for, this field is no longer used
-        timezone:
-          type: string
-          description: Timezone for the trip dates (IANA timezone identifier)
-          example: America/New_York
-        residence:
-          type: string
-          description: State of residence (USA) of all travelers. If some travelers are in
-            different states, please quote for each state.
-          example: CA
-        travelerDobs:
-          description: List of dates of birth of the travelers. The price is age
-            sensitive. If the full date of birth is missing, you can select Jan
-            1st of the relevant year. Either this field or travelerDetails must
-            be provided
-          example:
-            - 1965-12-01
-            - 1965-07-23
-          type: array
-          items:
-            type: number
-        travelerDetails:
-          description: >-
-            Personal details of policyholders, note: the first policyholder is
-            the primary policyholder.
-
-            Either this field or travelerDobs must be provided. Include this
-            field to get the quote page url
-          type: array
-          items:
-            $ref: "#/components/schemas/ProspectiveCustomerDto"
-        externalId:
-          type: string
-          description: The ID of the user on the partner system
-          example: Aa123
-        noTravellers:
-          type: number
-          description: The number of travellers
-          example: 2
-        utms:
-          description: UTM tracking parameters
-          type: array
-          items:
-            $ref: "#/components/schemas/UtmDto"
       required:
         - departureDate
         - returnDate
         - destination
-        - productCode
-        - residence
-        - travelerDobs
-        - travelerDetails
-    RequestCoverageDto:
-      type: object
-      properties:
-        type:
-          type: string
-          description: Type of coverage
-          enum:
-            - always
-            - basePackage
-            - baggageBase
-            - medicalCoverage
-            - generalTrip
-            - tripInterruption
-            - tripCancellation
-            - tripCancellationAndInterruption
-            - extraCostForTripsOver20K
-            - car
-            - pet
-            - cancelForAnyReason
-            - baggageExtraCare
-            - travelDelay
-            - travelInconvenience
-            - baggageAndPersonalEffects
-            - baggageDelay
-            - missedTripConnection
-            - vacationRental
-            - sportsExtreme
-            - extraDaysCharge
-            - singleOccupancySupplement
-            - sportsEquipmentRental
-            - vehicleBreakdownAndDisablement
-            - rentalPropertyDamage
-            - rentalCarPackaged
-            - lostStolenOrDamagedLuggage
-            - rentalCarCollisionDamage
-            - flightDelayInconvenience
-        isSelected:
-          type: boolean
-          description: Whether this coverage is selected
-          example: true
-        dates:
-          description: Car rental dates - only used when type is "car"
-          type: array
-          items:
-            $ref: "#/components/schemas/CarDateDto"
-        initialDepositDate:
-          format: date-time
-          type: string
-          description: Initial deposit date for CFAR coverage - only used when type is
-            "cancelForAnyReason"
-          example: 2024-06-01
-      required:
-        - type
-        - isSelected
+        - travellers
     RecalculateQuoteDtoV2:
       type: object
       properties:
+        tripStartDate:
+          type: string
+          description: Start date of the trip in ISO format (V2 format). Either
+            departureDate or tripStartDate must be provided.
+          example: 2024-06-15
+        tripEndDate:
+          type: string
+          description: End date of the trip in ISO format (V2 format). Either returnDate
+            or tripEndDate must be provided.
+          example: 2024-06-30
         quoteHash:
           type: string
-          description: Quote hash identifier. Either quoteHash or groupHash must be
-            provided.
+          description: Quote hash identifier. Provide exactly one of quoteHash or groupHash.
           example: abc123def456
         groupHash:
           type: string
-          description: Group hash identifier for multi-quote. Either quoteHash or
-            groupHash must be provided.
+          description: Group hash identifier for multi-quote. Provide exactly one of
+            quoteHash or groupHash.
           example: group123def456
-        addons:
-          description: List of coverage options. Use CarCoverageDto for car coverage,
-            CFARCoverageDto for CFAR coverage, otherwise RequestCoverageDto.
-            Cannot be used together with coverageOptions.
-          type: array
-          items:
-            $ref: "#/components/schemas/RequestCoverageDto"
         coverageOptions:
           description: Addons to add to the base coverage. Cannot be used together with
             addons.
@@ -2017,16 +1577,14 @@ components:
           type: boolean
           description: Whether this is an amendment
           example: false
-    PartnerProduct:
-      type: object
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-      required:
-        - id
-        - name
+        travellers:
+          description: Replaces the full travellers array on the quote. Must include all
+            travellers, not just the ones being updated. Use this to supply real
+            names/emails for quotes originally created with placeholder
+            travellers.
+          type: array
+          items:
+            $ref: "#/components/schemas/TravellerDtoV2"
     AddressDto:
       type: object
       properties:
@@ -2068,11 +1626,13 @@ components:
           description: A unique identifier for the agent triggering this quote
           example: "123456"
         departureDate:
-          type: date
+          type: string
+          format: date
           description: First day of trip
           example: 2023-05-18
         returnDate:
-          type: date
+          type: string
+          format: date
           description: Final day of trip
           example: 2023-05-30
         destination:
@@ -2103,30 +1663,16 @@ components:
           type: string
           description: Product ID - relevant only for specific partners. Single product
             for single quote.
-          enum:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
-            - PR-CFAR-01
-            - PR-STANDARD-DO
-            - PR-SPORTS-DO
-            - PR-CFAR-DO
-            - PR-STR
-            - PR-GENERAL-STR
-            - RETAIL
-            - PR-FirstCountrywide
-            - PR-ForwardCountrywide
-            - PR-FlagshipCountrywide
+          enum: *a18
           example: PR-STANDARD-01
         productIds:
           description: Array of product IDs or group names for multi-quote. If provided,
             will create quotes for all products. Can contain ProductIdEnum
             values or group names.
-          example:
-            - PR-STANDARD-01
-            - PR-SPORTS-01
+          example: *a19
           type: array
           items:
-            type: array
+            type: string
         productCode:
           type: string
           deprecated: true
@@ -2307,6 +1853,10 @@ components:
           description: Payment information
           allOf:
             - $ref: "#/components/schemas/PaymentInfoDtoV2"
+        address:
+          description: Main policy holder residence address.
+          allOf:
+            - $ref: "#/components/schemas/ResidencyDtoV2"
         policyCodeHash:
           type: string
           description: Policy code hash (quote hash)
@@ -2315,119 +1865,9 @@ components:
           description: Operating system information
           allOf:
             - $ref: "#/components/schemas/OsInfoDtoV2"
-        tripCost:
-          type: number
-          description: Optional trip cost for recalculation
-          example: 7500
-        addons:
-          description: Optional coverage addons for recalculation
-          type: array
-          items:
-            $ref: "#/components/schemas/RequestCoverageDto"
       required:
         - paymentInfo
         - policyCodeHash
-    ApiAdvisorDto:
-      type: object
-      properties:
-        advisorId:
-          type: string
-          description: The identity of the advisor is set by the partner.
-          example: abcd1234
-        firstName:
-          type: string
-          description: First name. Mandatory for advisor creation
-          example: Jane
-        lastName:
-          type: string
-          description: Last name. Mandatory for advisor creation
-          example: Foster
-        email:
-          type: string
-          description: Advisor's email. Mandatory for advisor creation
-          example: abcd@gmail.com
-        website:
-          type: string
-          description: Advisor website
-          example: https://www.advisor-website.com
-        trainingDate:
-          type: date
-          description: Last date the advisor has done the mandatory training
-          example: 2023-04-18
-      required:
-        - advisorId
-        - firstName
-        - lastName
-        - email
-        - trainingDate
-    AdvisorResponseDto:
-      type: object
-      properties:
-        advisorId:
-          type: string
-        trainingDate:
-          type: Date
-          example: 2023-04-18
-        email:
-          type: string
-        lastName:
-          type: string
-        firstName:
-          type: string
-        website:
-          type: string
-        status:
-          type: string
-          description: Active or disabled.
-      required:
-        - advisorId
-        - trainingDate
-        - email
-        - lastName
-        - firstName
-        - website
-        - status
-    DefaultExceptionForSwagger:
-      type: object
-      properties:
-        statusCode:
-          type: number
-          description: HTTP status code
-          example: 404
-        message:
-          type: string
-          description: Error details
-          example: The requested resource was not found
-        error:
-          type: string
-          description: Error message
-          example: Not Found
-      required:
-        - statusCode
-        - message
-        - error
-    DeleteAdvisorRequest:
-      type: object
-      properties:
-        advisorId:
-          type: string
-          description: External advisor ID
-        reason:
-          type: string
-          description: Reason for deletion. Not mandatory
-      required:
-        - advisorId
-    DeleteAdvisorResponse:
-      type: object
-      properties:
-        advisorId:
-          type: string
-          description: External advisor ID
-        status:
-          type: string
-      required:
-        - advisorId
-        - status
     PolicyTraveler:
       type: object
       properties:
@@ -2543,6 +1983,18 @@ components:
         - midAmerica
         - PM
         - nonUS
+    CreateCompanySettingDto:
+      type: object
+      properties:
+        showExtraDetailsFlow:
+          type: boolean
+          default: false
+        minDaysFromToday:
+          type: number
+        excludedFlowKeys:
+          type: array
+          items:
+            type: string
     CreatePartnerDto:
       type: object
       properties:
@@ -2564,7 +2016,7 @@ components:
         externalId:
           type: string
         source:
-          type: string
+          type: object
           description: "The source of the data example: salesforce"
         team:
           example: west
@@ -2587,11 +2039,27 @@ components:
             type: string
         defaultInsuranceProduct:
           type: string
+        companySetting:
+          $ref: "#/components/schemas/CreateCompanySettingDto"
+        parentCompanyExternalId:
+          type: string
       required:
         - name
         - type
         - accountManagerEmail
         - state
+    UpdateCompanySettingDto:
+      type: object
+      properties:
+        showExtraDetailsFlow:
+          type: boolean
+          default: false
+        minDaysFromToday:
+          type: number
+        excludedFlowKeys:
+          type: array
+          items:
+            type: string
     UpdatePartnerDto:
       type: object
       properties:
@@ -2610,7 +2078,7 @@ components:
         externalId:
           type: string
         source:
-          type: string
+          type: object
           description: "The source of the data example: salesforce"
         team:
           example: west
@@ -2632,6 +2100,10 @@ components:
           items:
             type: string
         defaultInsuranceProduct:
+          type: string
+        companySetting:
+          $ref: "#/components/schemas/UpdateCompanySettingDto"
+        parentCompanyExternalId:
           type: string
       required:
         - externalId
@@ -2686,6 +2158,22 @@ components:
         - token
         - changeKey
         - policyCode
+    ApplyAmendmentResponse:
+      type: object
+      properties:
+        policyCode:
+          type: string
+          description: This is the new policy code after the change
+        policyUrl:
+          type: string
+          description: This is the new policy link after the change
+        receiptUrl:
+          type: string
+          description: This is the new policy receipt after the change
+      required:
+        - policyCode
+        - policyUrl
+        - receiptUrl
     CancelPolicyDto:
       type: object
       properties:
@@ -2730,4 +2218,3 @@ components:
         - cancelledAt
 security:
   - bearer: []
-

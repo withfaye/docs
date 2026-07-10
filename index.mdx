@@ -6,10 +6,10 @@ icon: "plane"
 
 Use the Faye Partner Sales API to quote travel protection, present plan documents, collect payment, and issue policies for travelers.
 
-New integrations should use the V2 quote and purchase flow:
+New integrations should use the V2 multi-quote and purchase flow:
 
-1. Create a quote with trip, residency, traveler, product, and add-on details.
-2. Show the traveler the quote price and sample policy document.
+1. Create quotes with trip, residency, traveler, and add-on details.
+2. Let the traveler select a product, then show the selected price and sample policy document.
 3. Tokenize the traveler's credit card with your approved payment provider.
 4. Purchase the quote with the quote hash and payment token.
 5. Store the returned policy code, policy URL, and receipt URL.
@@ -50,8 +50,8 @@ Use staging credentials against staging URLs and production credentials against 
 
 | Object | What it represents |
 | --- | --- |
-| Quote | A priced offer for one product. A quote includes `currentPrice`, `quoteHash`, add-on availability, `policyExampleUrl`, `quoteUrl`, and `quotePageUrl` when traveler details are present. |
-| Multi-quote | A group of quotes for multiple products. It includes a `groupHash` and one quote item per requested product. |
+| Quote | A priced offer for one product. A quote includes `currentPrice`, `quoteHash`, add-on availability, `policyExampleUrl`, `quoteUrl`, `quotePageUrl`, and `offerDescription`. |
+| Multi-quote | A group of quotes for the available products. It includes a `groupHash` and quote items with `product`, `productName`, and nested quote details. |
 | Policy | The purchased coverage. A successful purchase returns `purchaseId`, one or more traveler policy IDs, `totalPrice`, and policy or receipt URLs when available. |
 | Advisor | A licensed advisor profile under your partner account. Pass `advisorId` on quote and purchase calls when your integration is advisor-led. |
 
@@ -59,11 +59,10 @@ Use staging credentials against staging URLs and production credentials against 
 
 | Step | Endpoint |
 | --- | --- |
-| Create one quote | [`POST /v2/quote`](/api-reference/quote/generate-a-new-quote-v2-single-product) |
-| Create multiple product quotes | [`POST /v2/quote/multi`](/api-reference/quote/generate-multiple-quotes-v2) |
-| Recalculate a quote | [`POST /v2/quote/recalculate`](/api-reference/quote/recalculate-quote-prices-v2) |
+| Create quotes for available products | [`POST /v2/quote/multi`](/api-reference/quote-&-save-v2/generate-multiple-quotes-v2) |
+| Recalculate a quote or group | [`POST /v2/quote/recalculate`](/api-reference/quote-&-save-v2/recalculate-quote-prices-v2) |
 | Purchase a quote | [`POST /v2/purchase`](/api-reference/purchase/save-and-pay-for-a-quote-v2) |
-| Retrieve a quote group | [`GET /v2/quote/multi/{groupHash}`](/api-reference/quote/get-multi-quote-by-group-hash) |
+| Retrieve a quote group | [`GET /v2/quote/multi/{groupHash}`](/api-reference/quote-&-save-v2/get-multi-quote-by-group-hash) |
 | Retrieve a policy | [`GET /v1/policy/code/{policyCode}/email/{email}`](/api-reference/policy/get-policy-by-policycode-and-email) |
 
 <Info>

@@ -11,11 +11,11 @@ After purchase, use policy and amendment endpoints to support post-sale workflow
 Call [`GET /v1/policy/code/{policyCode}/email/{email}`](/api-reference/policy/get-policy-by-policycode-and-email) to retrieve a purchased policy.
 
 ```bash
-curl "https://partnerapi.fayehq.com/v1/policy/code/P26-1234/email/jane.doe@example.com" \
+curl "https://partnerapi.fayehq.com/v1/policy/code/P26-1234/email/ignored" \
   -H "Authorization: Bearer $FAYE_API_TOKEN"
 ```
 
-The `email` path parameter is legacy. The OpenAPI description allows any value or the traveler email.
+The `email` path segment is legacy. Faye ignores its value, so you can use a placeholder such as `ignored`.
 
 The response includes the current policy and related policies when a policy was reissued after a change.
 
@@ -77,6 +77,16 @@ Call [`POST /v1/amendment/apply/changes`](/api-reference/amendment/apply-amendme
   "policyCode": "P26-1234",
   "changeKey": "change_abc123",
   "token": "tok_checkout_single_use_token"
+}
+```
+
+The response returns the reissued policy code and document URLs.
+
+```json
+{
+  "policyCode": "P26-5678",
+  "policyUrl": "https://example.com/policy.pdf",
+  "receiptUrl": "https://example.com/receipt.pdf"
 }
 ```
 

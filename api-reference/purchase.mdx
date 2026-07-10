@@ -16,6 +16,7 @@ Complete these checks before you call the purchase endpoint:
 - The traveler can access the `policyExampleUrl`.
 - You have a current `quoteHash` from the selected quote.
 - Any changed trip cost or add-ons have been recalculated.
+- You have the main traveler's full residence address if it was not captured during quote creation.
 - You have a fresh payment provider token.
 - Your backend, not the browser, is calling Faye with the bearer token.
 
@@ -26,6 +27,13 @@ Use the [`POST /v2/purchase`](/api-reference/purchase/save-and-pay-for-a-quote-v
 ```json
 {
   "policyCodeHash": "abc123def456",
+  "address": {
+    "country": "US",
+    "areaLevel1": "CA",
+    "city": "San Francisco",
+    "streetAndNumber": "123 Main St",
+    "zipCode": "94105"
+  },
   "paymentInfo": {
     "paymentService": "checkOut",
     "paymentToken": "tok_checkout_single_use_token"
@@ -41,18 +49,15 @@ Use the [`POST /v2/purchase`](/api-reference/purchase/save-and-pay-for-a-quote-v
 | Field | Description |
 | --- | --- |
 | `policyCodeHash` | The selected quote's `quoteHash`. |
+| `address` | The main traveler's residence address. Include it when the quote does not already contain the full address. |
 | `paymentInfo.paymentService` | `checkOut` for Checkout.com or `stripe` for Stripe-enabled partners. |
 | `paymentInfo.paymentToken` | The single-use card token from your payment provider. |
 | `paymentInfo.paymentIntent` | Optional. Use only when Faye configures your Stripe integration to send payment intents. |
 | `paymentInfo.paymentMethod` | Optional. Use only when Faye configures your Stripe integration to send payment methods. |
 | `paymentInfo.customer` | Optional customer ID for supported payment provider flows. |
-| `osInfoDto` | Optional operating system metadata for traveler checkout context. |
+| `osInfoDto` | Optional operating system metadata for traveler checkout context. If you include it, send `customerTZ`, `operationSystem`, and `osVersion`. |
 
-You may send `tripCost` or `addons` in `POST /v2/purchase`. If you do, Faye recalculates the quote before charging.
-
-<Warning>
-  If you send changed trip cost or add-ons at purchase time, show the traveler the updated price before submitting payment.
-</Warning>
+Recalculate any trip cost or add-on changes before purchase. `POST /v2/purchase` does not accept those fields.
 
 ## Purchase response
 

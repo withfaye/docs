@@ -10,35 +10,35 @@ Use V2 endpoints for new integrations:
 
 | Use case | Endpoint |
 | --- | --- |
-| One product quote | [`POST /v2/quote`](/api-reference/quote/generate-a-new-quote-v2-single-product) |
-| Multiple product quotes | [`POST /v2/quote/multi`](/api-reference/quote/generate-multiple-quotes-v2) |
-| Recalculate selected add-ons or trip cost | [`POST /v2/quote/recalculate`](/api-reference/quote/recalculate-quote-prices-v2) |
-| Retrieve all quotes in a group | [`GET /v2/quote/multi/{groupHash}`](/api-reference/quote/get-multi-quote-by-group-hash) |
-| Retrieve one quote from a group | [`GET /v2/quote/multi/{groupHash}/{hashcode}`](/api-reference/quote/get-quote-from-multi-quote-by-hashcode) |
+| Create quotes for available products | [`POST /v2/quote/multi`](/api-reference/quote-&-save-v2/generate-multiple-quotes-v2) |
+| Recalculate selected add-ons, trip details, or travelers | [`POST /v2/quote/recalculate`](/api-reference/quote-&-save-v2/recalculate-quote-prices-v2) |
+| Retrieve all quotes in a group | [`GET /v2/quote/multi/{groupHash}`](/api-reference/quote-&-save-v2/get-multi-quote-by-group-hash) |
+| Retrieve one quote from a group | [`GET /v2/quote/multi/{groupHash}/{hashcode}`](/api-reference/quote-&-save-v2/get-quote-from-multi-quote-by-hashcode) |
 
 <Info>
-  Existing V1 integrations can use [`POST /v1/quote`](/api-reference/quote/generate-a-new-quote-single-product), [`POST /v1/quote/multi`](/api-reference/quote/generate-multiple-quotes), and [`POST /v1/quote/recalculate`](/api-reference/quote/recalculate-the-quote-prices-after-performing-a-change).
+  Existing V1 integrations can use [`POST /v1/quote`](/api-reference/quote/generate-a-new-quote-single-product) and [`POST /v1/quote/recalculate`](/api-reference/quote/recalculate-the-quote-prices-after-performing-a-change).
 </Info>
 
 ## Required trip details
 
 At minimum, send:
 
-- Trip dates: `tripStartDate` and `tripEndDate`.
-- Destination: `destinations` with ISO country code details, or the V1-compatible `destination` array.
-- Residency: `residency.areaLevel1` or V1-compatible `residence`.
-- Travelers: `travellers` or V1-compatible `travelerDetails`.
-- Product: `product` or `productId` for a single quote, and `products` or `productIds` for a multi-quote.
+- Trip dates: `departureDate` and `returnDate`.
+- Destination: `destination` with ISO country code details.
+- Residency: `residency.areaLevel1` or `residence`.
+- Travelers: `travellers`.
 
-## Single quote request
+The V2 endpoint returns quotes for the products available to your partner account and trip. You do not send a product ID in the request.
 
-Use the [`POST /v2/quote`](/api-reference/quote/generate-a-new-quote-v2-single-product) reference page to run this request in the API playground.
+## Create quotes
+
+Use the [`POST /v2/quote/multi`](/api-reference/quote-&-save-v2/generate-multiple-quotes-v2) reference page to run this request in the API playground.
 
 ```json
 {
-  "tripStartDate": "2026-08-15",
-  "tripEndDate": "2026-08-22",
-  "destinations": [
+  "departureDate": "2026-08-15",
+  "returnDate": "2026-08-22",
+  "destination": [
     {
       "country": "FR",
       "label": "France"
@@ -58,82 +58,19 @@ Use the [`POST /v2/quote`](/api-reference/quote/generate-a-new-quote-v2-single-p
       "isDriver": false
     }
   ],
-  "product": "PR-STANDARD-01",
   "tripCost": 5200,
   "coverageOptions": {
     "trcOption": {
       "selected": true
     }
   },
-  "timezone": "America/Los_Angeles",
-  "externalId": "booking_12345"
+  "timezone": "America/Los_Angeles"
 }
 ```
 
 ## Quote response
 
-Store `quoteHash`. You need it when purchasing the quote.
-
-```json
-{
-  "currentPrice": 375.35,
-  "quoteHash": "abc123def456",
-  "coverageOptions": {
-    "trcOption": {
-      "available": true,
-      "selected": true,
-      "price": 110.24
-    }
-  },
-  "policyExampleUrl": "https://example.com/sample-policy.pdf",
-  "quoteUrl": "https://example.com/quote.pdf",
-  "quotePageUrl": "https://example.com/quote"
-}
-```
-
-<Warning>
-  Make the `policyExampleUrl` available to the traveler before purchase. Faye policy examples vary by residency state and domestic or international trip type.
-</Warning>
-
-## Multi-quote request
-
-Use multi-quote when you need to show several plan options.
-
-Use the [`POST /v2/quote/multi`](/api-reference/quote/generate-multiple-quotes-v2) reference page to test multi-product pricing.
-
-```json
-{
-  "tripStartDate": "2026-08-15",
-  "tripEndDate": "2026-08-22",
-  "destinations": [
-    {
-      "country": "FR",
-      "label": "France"
-    }
-  ],
-  "residency": {
-    "country": "US",
-    "areaLevel1": "CA"
-  },
-  "travellers": [
-    {
-      "firstName": "Jane",
-      "lastName": "Doe",
-      "email": "jane.doe@example.com",
-      "dateOfBirth": "1985-05-15",
-      "mainTraveller": true,
-      "isDriver": false
-    }
-  ],
-  "products": [
-    "PR-STANDARD-01",
-    "PR-SPORTS-01"
-  ],
-  "tripCost": 5200
-}
-```
-
-The response includes `groupHash` and an item for each product.
+The response contains a `quotes` item for each available product. Select a quote, then store its nested `quoteHash`. You need that quote hash when purchasing the selected coverage. This example omits some response fields and coverage options for brevity.
 
 ```json
 {
@@ -142,15 +79,36 @@ The response includes `groupHash` and an item for each product.
   "quotes": [
     {
       "product": "PR-STANDARD-01",
-      "status": "quote",
+      "productName": "Faye Travel Protection",
       "quote": {
         "currentPrice": 375.35,
-        "quoteHash": "abc123def456"
+        "quoteHash": "abc123def456",
+        "coverageOptions": {
+          "trcOption": {
+            "available": true,
+            "selected": true,
+            "price": 110.24
+          }
+        },
+        "policyExampleUrl": "https://example.com/sample-policy.pdf",
+        "quoteUrl": "https://example.com/quote.pdf",
+        "quotePageUrl": "https://example.com/quote",
+        "offerDescription": {}
       }
     }
   ]
 }
 ```
+
+<Warning>
+  Make the `policyExampleUrl` available to the traveler before purchase. Faye policy examples vary by residency state and domestic or international trip type.
+</Warning>
+
+## Traveler details
+
+Every traveler requires `dateOfBirth`. For a real traveler, also send `firstName` and `lastName`.
+
+To quote before you know a traveler's name, set `isPlaceHolderTraveller` to `true` and omit the name fields. Before purchase, call the recalculate endpoint with the full `travellers` array. This replaces every traveler on the quote, so include unchanged travelers too.
 
 ## Add-ons
 
@@ -160,34 +118,34 @@ Use `coverageOptions` on quote creation and recalculate after the traveler chang
 | --- | --- |
 | `trcOption` | Trip cancellation coverage. Recommended when the trip starts more than 72 hours after purchase. |
 | `cfarOption` | Cancel For Any Reason. Requires an eligible trip and `initialDepositDate`. |
+| `cfwrOption` | Cancel For Work Reason. Requires an eligible trip and `initialDepositDate`. |
 | `adventureOption` | Adventure and extreme sports coverage when available. |
 | `petOption` | Pet coverage when available. |
 | `vacationRentalOption` | Vacation rental property damage coverage when available. |
 | `carRentalOption` | Rental car coverage. Include car dates and car count. |
+| `medicalUpgrade` | Medical coverage upgrade when available. |
 
 ## Recalculate a quote
 
-Call [`POST /v2/quote/recalculate`](/api-reference/quote/recalculate-quote-prices-v2) when the traveler changes the trip cost or add-ons.
+Call [`POST /v2/quote/recalculate`](/api-reference/quote-&-save-v2/recalculate-quote-prices-v2) when the traveler changes the trip cost, dates, add-ons, or traveler details.
 
 ```json
 {
   "quoteHash": "abc123def456",
   "tripCost": 7500,
-  "addons": [
-    {
-      "type": "tripCancellation",
-      "isSelected": true
+  "coverageOptions": {
+    "trcOption": {
+      "selected": true
     },
-    {
-      "type": "cancelForAnyReason",
-      "isSelected": true,
+    "cfarOption": {
+      "selected": true,
       "initialDepositDate": "2026-05-01"
     }
-  ]
+  }
 }
 ```
 
-For multi-quote recalculation, send `groupHash` instead of `quoteHash`.
+Send exactly one identifier: `quoteHash` for one selected quote or `groupHash` for the full group. Use `tripStartDate` and `tripEndDate` when you change the trip dates. The endpoint always returns a multi-quote response.
 
 ## Validation rules
 

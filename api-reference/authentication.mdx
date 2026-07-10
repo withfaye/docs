@@ -17,10 +17,16 @@ Authorization: Bearer <token>
 ```
 
 ```bash
-curl "https://partnerapi.fayehq.com/v2/quote" \
+curl "https://partnerapi.fayehq.com/v2/quote/multi" \
   -H "Authorization: Bearer $FAYE_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{ "tripStartDate": "2026-08-15" }'
+  -d '{
+    "departureDate": "2026-08-15",
+    "returnDate": "2026-08-22",
+    "destination": [{ "country": "FR" }],
+    "residence": "CA",
+    "travellers": [{ "dateOfBirth": "1985-05-15" }]
+  }'
 ```
 
 ## Use the API playground
