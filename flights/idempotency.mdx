@@ -1,0 +1,136 @@
+---
+title: "Idempotency"
+description: "Retry purchases safely, so no traveller pays twice."
+icon: "repeat"
+---
+
+{/*
+  DRAFT: target design. This page is excluded in .mintignore because the API doesn't support idempotency keys yet.
+  Before you publish it, confirm each point below with engineering and add the header to openapi.yaml:
+  - Header name: Idempotency-Key
+  - Endpoints: POST /v2/purchase, POST /v1/amendment/apply/changes
+  - Key format: any string up to 255 characters; UUID v4 recommended
+  - Retention: 24 hours
+  - Replay marker: Idempotent-Replayed: true response header
+  - Same key with a different body: 422
+  - Same key while the first request is still running: 409
+  - Validation (400) and auth (403) failures are not saved
+  To publish, remove the line from .mintignore, add the page to the Overview group in docs.json,
+  and link it from get-started/going-live.mdx and flights/errors.mdx.
+*/}
+
+Networks fail. A purchase can time out after Faye has already issued the policy and charged the card. If you simply retry, the traveller could pay twice.
+
+Idempotency keys prevent this. Send a unique key with a purchase. If you send the same request again with the same key, Faye doesn't charge or issue a policy again. It returns the result of the first request.
+
+## Send an idempotency key
+
+Add the `Idempotency-Key` header to these endpoints:
+
+| Endpoint | What a repeat would otherwise do |
+| --- | --- |
+| [`POST /v2/purchase`](/flights/purchase/purchase-policy) | Charge the traveller and issue a second policy. |
+| [`POST /v1/amendment/apply/changes`](/flights/amendment/update-policy) | Apply the change and charge for it again. |
+
+Quote, recalculation, and lookup endpoints don't charge anyone, so they're safe to retry without a key.
+
+A key is any unique string up to 255 characters. Use a UUID v4.
+
+## How Faye handles a repeated key
+
+Faye saves the result of the first request for each key for 24 hours.
+
+| You send | Faye returns |
+| --- | --- |
+| A new key | Processes the request normally and saves the result. |
+| The same key and the same body | The saved status and body, without charging again. The response includes `Idempotent-Replayed: true`. |
+| The same key while the first request is still running | `409 Conflict`. Wait, then retry with the same key. |
+| The same key with a different body | `422 Unprocessable Entity`. A key belongs to one request. |
+| The same key after 24 hours | Processes the request as new. |
+
+Faye saves both successes and failures. If the first attempt was declined, a retry with the same key returns that same decline. Requests rejected before processing, such as validation errors (`400`) or a bad token (`403`), aren't saved, so you can fix them and retry with the same key.
+
+## Retry a purchase safely
+
+1. Create one key for each checkout attempt, before you call Faye. Store it with your order.
+2. If the purchase times out or returns a `5xx`, retry with **the same key and the same body**. Use exponential backoff.
+3. When the traveller changes something, such as another card after a decline or an updated quote, create a **new key**. It's a new purchase.
+
+<Warning>
+  Never generate a new key for a retry of the same purchase. A new key tells Faye it's a new purchase, so the traveller could be charged twice.
+</Warning>
+
+<RequestExample>
+
+```bash Purchase with a key
+curl "$FAYE_BASE_URL/v2/purchase" \
+  -H "Authorization: Bearer $FAYE_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: 6f1c2b7e-8d4a-4c1e-9b2f-3a5d7e9c1f04" \
+  -d '{
+    "policyCodeHash": "abc123def456",
+    "paymentInfo": {
+      "paymentService": "checkOut",
+      "paymentToken": "tok_checkout_single_use_token"
+    }
+  }'
+```
+
+```js Retry with backoff
+import { randomUUID } from "node:crypto";
+
+async function purchaseWithRetry(order, body, attempts = 3) {
+  // One key per checkout attempt, stored with the order.
+  order.idempotencyKey ??= randomUUID();
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const response = await fetch(`${process.env.FAYE_BASE_URL}/v2/purchase`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${process.env.FAYE_API_TOKEN}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": order.idempotencyKey
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (response.status < 500 && response.status !== 409) {
+        return response; // Success or a final 4xx: don't retry.
+      }
+    } catch (networkError) {
+      // Timeout or connection error: safe to retry with the same key.
+    }
+
+    await new Promise((r) => setTimeout(r, 2 ** attempt * 500));
+  }
+
+  throw new Error("Purchase still pending: confirm with Faye support before charging again.");
+}
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```http Replayed response
+HTTP/1.1 201 Created
+Idempotent-Replayed: true
+Content-Type: application/json
+
+{
+  "purchaseId": "P26-1234",
+  "plans": [{ "name": "Jane Doe", "planId": "P26-1234-1" }],
+  "totalPrice": 375.35
+}
+```
+
+```json 422 Key reused
+{
+  "statusCode": 422,
+  "message": "Idempotency key was already used with a different request body",
+  "error": "Unprocessable Entity"
+}
+```
+
+</ResponseExample>

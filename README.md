@@ -7,7 +7,7 @@ The site documents how to:
 - Authenticate with Faye-issued bearer tokens.
 - Generate single-product and multi-product quotes.
 - Tokenize credit cards with an approved payment provider.
-- Purchase policies through the V2 purchase flow.
+- Purchase policies.
 - Manage advisors, policies, amendments, cancellations, and common validation errors.
 
 ## Local preview

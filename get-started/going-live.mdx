@@ -1,0 +1,104 @@
+---
+title: "Going live"
+description: "Six steps from sandbox to your first live policy."
+icon: "flag"
+---
+
+Work through these steps in order. Faye's partner team works with you at every step.
+
+<div className="fy-block fy-legend">
+  <span>Each step shows who leads it:</span>
+  <span className="fy-owner fy-owner-you">You</span>
+  <span className="fy-owner fy-owner-faye">Faye</span>
+  <span className="fy-owner fy-owner-together">Together</span>
+</div>
+
+{/* TODO: When flights/idempotency.mdx is published, link "Retry timed-out purchases safely" to /flights/idempotency. Until then, it has no link. */}
+
+<div className="fy-block fy-golive">
+  <div className="fy-card fy-collapsible">
+    <div className="fy-card-head">
+      <span className="fy-card-num">01</span>
+      <p className="fy-card-title">Build and test in sandbox</p>
+      <span className="fy-owner fy-owner-you">You</span>
+    </div>
+    <ul className="fy-checks fy-checks-light">
+      <li>Connect the endpoints with your <a href="/flights/authentication">sandbox token</a>.</li>
+      <li>Run the full journey end to end: <a href="/flights/quotes">quote</a>, <a href="/flights/card-tokenization">payment token</a>, <a href="/flights/policies">purchase</a>, then the issued policy.</li>
+    </ul>
+  </div>
+
+  <div className="fy-card fy-collapsible">
+    <div className="fy-card-head">
+      <span className="fy-card-num">02</span>
+      <p className="fy-card-title">Handle the unexpected</p>
+      <span className="fy-owner fy-owner-you">You</span>
+    </div>
+    <ul className="fy-checks fy-checks-light">
+      <li>If a quote request fails, don't show the insurance panel at all. See <a href="/flights/errors#handle-each-error">Handle each error</a>.</li>
+      <li>If a purchase fails, explain what went wrong on the confirmation page, so travellers know exactly whether they're covered. See <a href="/flights/errors#purchase-errors">Purchase errors</a>.</li>
+      <li>Retry timed-out purchases safely, so no traveller buys a policy twice.</li>
+      <li>Log the quote hash on every call, so Faye can trace any issue fast. See <a href="/flights/errors#log-for-support">Log for support</a>.</li>
+    </ul>
+  </div>
+
+  <div className="fy-card fy-collapsible">
+    <div className="fy-card-head">
+      <span className="fy-card-num">03</span>
+      <p className="fy-card-title">Show Faye products the right way</p>
+      <span className="fy-owner fy-owner-you">You</span>
+    </div>
+    <ul className="fy-checks fy-checks-light">
+      <li>Pull product details, prices, and policy documents from the <a href="/flights/quotes#quote-response">quote response</a>. Never hardcode them.</li>
+      <li>Show only the insurance panel you agreed with Faye.</li>
+      <li>Include the required disclosures in the panel: the offer's disclaimer and the policy document. See <a href="/flights/quotes#quote-response">Quote response</a>.</li>
+    </ul>
+  </div>
+
+  <div className="fy-card fy-collapsible">
+    <div className="fy-card-head">
+      <span className="fy-card-num">04</span>
+      <p className="fy-card-title">Get your integration reviewed</p>
+      <span className="fy-owner fy-owner-faye">Faye</span>
+    </div>
+    <ul className="fy-checks fy-checks-light">
+      <li>Give Faye access to your pre-production environment, so Faye can test the full traveller journey.</li>
+      <li>UI: Faye confirms your product setup, pricing, panel placement, and required disclosures.</li>
+      <li>API: Faye reviews your calls to the Faye API, including the requests you send and how you handle <a href="/flights/errors">errors, timeouts, and declined payments</a>.</li>
+    </ul>
+  </div>
+
+  <div className="fy-card fy-collapsible">
+    <div className="fy-card-head">
+      <span className="fy-card-num">05</span>
+      <p className="fy-card-title">Check reports, emails, and claims</p>
+      <span className="fy-owner fy-owner-faye">Faye</span>
+    </div>
+    <ul className="fy-checks fy-checks-light">
+      <li>Your test policies show up in reports and match Faye's numbers.</li>
+      <li>The purchase confirmation email arrives with the right policy details, attachments, and working document links.</li>
+      <li>Faye lodges a test claim in the Faye app on one of your test policies, to check the claims experience end to end.</li>
+    </ul>
+  </div>
+
+  <div className="fy-card fy-collapsible">
+    <div className="fy-card-head">
+      <span className="fy-card-num">06</span>
+      <p className="fy-card-title">Go live</p>
+      <span className="fy-owner fy-owner-together">Together</span>
+    </div>
+    <ul className="fy-checks fy-checks-light">
+      <li>Set your production token and store it securely. Never expose it in browser code. See <a href="/flights/authentication#keep-your-token-secret">Keep your token secret</a>.</li>
+      <li>Faye places one live test policy, then cancels it.</li>
+      <li>Switch it on for travellers on the launch date. You're live.</li>
+    </ul>
+  </div>
+</div>
+
+<div className="fy-block fy-cta">
+  <p className="fy-cta-title">Ready for your review?</p>
+  <p>When steps 1 to 3 are done, let Faye know. Tell us your partner name and target launch date, and Faye books the review and takes it from there with you.</p>
+  <a className="fy-cta-button" href="mailto:support@withfaye.com?subject=Go-live%20review%20request">Request a go-live review</a>
+</div>
+
+<p className="fy-footnote">Questions along the way? Email <a href="mailto:support@withfaye.com">support@withfaye.com</a> or see the <a href="/flights/introduction">API reference</a>.</p>

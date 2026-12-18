@@ -16,7 +16,7 @@ Use this guide when updating the Faye Partner Documentation site.
 - Use sentence case for headings.
 - Format endpoints, fields, commands, and file paths as code.
 - Bold UI labels when you reference interface text.
-- Prefer the current V2 quote and purchase flow for new integrations.
+- Document the current quote and purchase flow only. Don't label it "V2".
 - Use the OpenAPI spec as the source of truth for endpoint schemas.
 
 ## Content boundaries
@@ -24,4 +24,4 @@ Use this guide when updating the Faye Partner Documentation site.
 - Document partner-facing API behavior only.
 - Do not document internal Faye admin workflows.
 - Do not include raw card numbers, CVV values, real bearer tokens, or production payment credentials.
-- Use staging-safe placeholders in examples.
+- Use sandbox-safe placeholders in examples.

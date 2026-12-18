@@ -1,0 +1,512 @@
+---
+title: "Quotes"
+description: "Quote protection for a trip, show the options to the traveller, and requote when the trip changes."
+icon: "receipt"
+---
+
+<div className="fy-show-toc" />
+
+Quotes return one or more insurance products available for the traveller's trip. Create and display the quoted options to the traveller before they check out.
+
+## Endpoints
+
+| Endpoint | Description |
+| --- | --- |
+| [`POST /v2/quote/multi`](/flights/quote/get-quote) | Quote all available products. |
+| [`POST /v2/quote/recalculate`](/flights/quote/requote) | Requote based on trip or traveller changes. |
+| [`GET /v2/quote/multi/{groupHash}`](/flights/quote/get-quote-group) | Get all quotes from a quote group. |
+| [`GET /v2/quote/multi/{groupHash}/{hashcode}`](/flights/quote/get-quote-from-group) | Get a quote from a quote group. |
+
+## Quote request
+
+A quote request has two parts: the **trip** object and the **travellers** array. Each has required and optional fields.
+
+### Trip
+
+The trip object provides the context to return the best fit protection options available to the traveller.
+
+Required fields:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `departureDate` | string (date) | First day of the trip, such as `2026-05-18`. |
+| `returnDate` | string (date) | Last day of the trip. Must be after `departureDate`. |
+| `destination` | array | One item per destination, each with a 2-letter ISO `country` code, such as `FR`. |
+| `tripCost` | number | Non-refundable trip cost in USD. |
+
+### Travellers
+
+The `travellers` array provides the eligibility and pricing details. Send one object per traveller.
+
+Required fields:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dateOfBirth` | string (date) | Traveller's date of birth, such as `1985-05-15`. |
+| `state` | string | State of residence, as a 2-letter US state code, such as `CA`, or the full state name. |
+| `country` | string | Country of residence. |
+
+Faye dynamically returns quotes including all available products for your partner account and the traveller. Insurance product IDs are not required in quote requests.
+
+{/* code-samples:start quote-request */}
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "https://partnerapi.fayehq.com/v2/quote/multi" \
+  -H "Authorization: Bearer $FAYE_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "trip": {
+      "departureDate": "2026-08-15",
+      "returnDate": "2026-08-22",
+      "destination": [
+        {
+          "country": "FR"
+        }
+      ],
+      "tripCost": 5200,
+      "tripType": "roundTrip"
+    },
+    "travellers": [
+      {
+        "dateOfBirth": "1985-05-15",
+        "firstName": "Jane",
+        "lastName": "Doe",
+        "email": "jane.doe@example.com",
+        "state": "CA",
+        "country": "US",
+        "isDriver": false,
+        "mainTraveller": true
+      }
+    ]
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch("https://partnerapi.fayehq.com/v2/quote/multi", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.FAYE_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "trip": {
+      "departureDate": "2026-08-15",
+      "returnDate": "2026-08-22",
+      "destination": [
+        {
+          "country": "FR"
+        }
+      ],
+      "tripCost": 5200,
+      "tripType": "roundTrip"
+    },
+    "travellers": [
+      {
+        "dateOfBirth": "1985-05-15",
+        "firstName": "Jane",
+        "lastName": "Doe",
+        "email": "jane.doe@example.com",
+        "state": "CA",
+        "country": "US",
+        "isDriver": false,
+        "mainTraveller": true
+      }
+    ]
+  }),
+});
+
+const data = await response.json();
+```
+
+```javascript Node.js
+import axios from "axios";
+
+const response = await axios.post(
+  "https://partnerapi.fayehq.com/v2/quote/multi",
+  {
+    "trip": {
+      "departureDate": "2026-08-15",
+      "returnDate": "2026-08-22",
+      "destination": [
+        {
+          "country": "FR"
+        }
+      ],
+      "tripCost": 5200,
+      "tripType": "roundTrip"
+    },
+    "travellers": [
+      {
+        "dateOfBirth": "1985-05-15",
+        "firstName": "Jane",
+        "lastName": "Doe",
+        "email": "jane.doe@example.com",
+        "state": "CA",
+        "country": "US",
+        "isDriver": false,
+        "mainTraveller": true
+      }
+    ]
+  },
+  {
+    headers: {
+      Authorization: `Bearer ${process.env.FAYE_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+  },
+);
+
+console.log(response.data);
+```
+
+```python Python
+import os
+
+import requests
+
+response = requests.post(
+    "https://partnerapi.fayehq.com/v2/quote/multi",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAYE_API_TOKEN']}",
+        "Content-Type": "application/json",
+    },
+    json={
+        "trip": {
+            "departureDate": "2026-08-15",
+            "returnDate": "2026-08-22",
+            "destination": [
+                {
+                    "country": "FR",
+                },
+            ],
+            "tripCost": 5200,
+            "tripType": "roundTrip",
+        },
+        "travellers": [
+            {
+                "dateOfBirth": "1985-05-15",
+                "firstName": "Jane",
+                "lastName": "Doe",
+                "email": "jane.doe@example.com",
+                "state": "CA",
+                "country": "US",
+                "isDriver": False,
+                "mainTraveller": True,
+            },
+        ],
+    },
+    timeout=30,
+)
+
+data = response.json()
+```
+
+```ruby Ruby
+require "json"
+require "net/http"
+
+uri = URI("https://partnerapi.fayehq.com/v2/quote/multi")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer #{ENV.fetch("FAYE_API_TOKEN")}"
+request["Content-Type"] = "application/json"
+request.body = JSON.generate({
+  "trip" => {
+    "departureDate" => "2026-08-15",
+    "returnDate" => "2026-08-22",
+    "destination" => [
+      {
+        "country" => "FR",
+      },
+    ],
+    "tripCost" => 5200,
+    "tripType" => "roundTrip",
+  },
+  "travellers" => [
+    {
+      "dateOfBirth" => "1985-05-15",
+      "firstName" => "Jane",
+      "lastName" => "Doe",
+      "email" => "jane.doe@example.com",
+      "state" => "CA",
+      "country" => "US",
+      "isDriver" => false,
+      "mainTraveller" => true,
+    },
+  ],
+})
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) do |http|
+  http.request(request)
+end
+
+data = JSON.parse(response.body)
+```
+
+```php PHP
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new GuzzleHttp\Client();
+
+$response = $client->request('POST', 'https://partnerapi.fayehq.com/v2/quote/multi', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAYE_API_TOKEN'),
+        'Content-Type' => 'application/json',
+    ],
+    'json' => [
+        'trip' => [
+            'departureDate' => '2026-08-15',
+            'returnDate' => '2026-08-22',
+            'destination' => [
+                [
+                    'country' => 'FR',
+                ],
+            ],
+            'tripCost' => 5200,
+            'tripType' => 'roundTrip',
+        ],
+        'travellers' => [
+            [
+                'dateOfBirth' => '1985-05-15',
+                'firstName' => 'Jane',
+                'lastName' => 'Doe',
+                'email' => 'jane.doe@example.com',
+                'state' => 'CA',
+                'country' => 'US',
+                'isDriver' => false,
+                'mainTraveller' => true,
+            ],
+        ],
+    ],
+    'http_errors' => false,
+]);
+
+$data = json_decode((string) $response->getBody(), true);
+```
+
+```java Java
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+String body = """
+    {
+      "trip": {
+        "departureDate": "2026-08-15",
+        "returnDate": "2026-08-22",
+        "destination": [
+          {
+            "country": "FR"
+          }
+        ],
+        "tripCost": 5200,
+        "tripType": "roundTrip"
+      },
+      "travellers": [
+        {
+          "dateOfBirth": "1985-05-15",
+          "firstName": "Jane",
+          "lastName": "Doe",
+          "email": "jane.doe@example.com",
+          "state": "CA",
+          "country": "US",
+          "isDriver": false,
+          "mainTraveller": true
+        }
+      ]
+    }
+    """;
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://partnerapi.fayehq.com/v2/quote/multi"))
+    .header("Authorization", "Bearer " + System.getenv("FAYE_API_TOKEN"))
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(body))
+    .build();
+
+HttpResponse<String> response = HttpClient.newHttpClient()
+    .send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```go Go
+package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+)
+
+func main() {
+	body := strings.NewReader(`{
+	  "trip": {
+	    "departureDate": "2026-08-15",
+	    "returnDate": "2026-08-22",
+	    "destination": [
+	      {
+	        "country": "FR"
+	      }
+	    ],
+	    "tripCost": 5200,
+	    "tripType": "roundTrip"
+	  },
+	  "travellers": [
+	    {
+	      "dateOfBirth": "1985-05-15",
+	      "firstName": "Jane",
+	      "lastName": "Doe",
+	      "email": "jane.doe@example.com",
+	      "state": "CA",
+	      "country": "US",
+	      "isDriver": false,
+	      "mainTraveller": true
+	    }
+	  ]
+	}`)
+
+	req, _ := http.NewRequest("POST", "https://partnerapi.fayehq.com/v2/quote/multi", body)
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("FAYE_API_TOKEN"))
+	req.Header.Set("Content-Type", "application/json")
+
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+
+	data, _ := io.ReadAll(res.Body)
+	fmt.Println(res.StatusCode, string(data))
+}
+```
+
+</CodeGroup>
+
+{/* code-samples:end quote-request */}
+
+## Quote response
+
+The response returns a `groupHash` and a `quoteHash`. The group hash identifies the group containing all the insurance quotes returned. The quote hash identifies a single insurance quote within the group. Store the quote hash for the products the traveller selects to purchase.
+
+Key fields in the response:
+
+| Field | Description |
+| --- | --- |
+| `quotes[].quote.quoteHash` | Identifies one insurance quote. Send it to purchase. |
+| `groupHash` | Identifies the group of all options returned. |
+| `quotes[].quote.currentPrice` | The quote's price in USD. |
+| `quotes[].quote.offerDescription.whatsCovered` | The benefits, grouped in `health`, `trip`, and `stuff` sections. Each section has a `title` and `items`, and each item has a `title` and an `amountDescription`. Display it in the insurance panel. |
+| `quotes[].quote.offerDescription.disclaimer` | Disclaimer text for the offer. Display it in the insurance panel. |
+| `quotes[].quote.policyExampleUrl` | Policy PDF. Display it in the insurance panel. |
+
+{/* code-samples:start quote-response */}
+
+<CodeGroup>
+
+```json 201 Created
+{
+  "groupHash": "group123def456",
+  "quotes": [
+    {
+      "product": "PR-STANDARD-01",
+      "productName": "Faye Travel Protection",
+      "quote": {
+        "currentPrice": 375.35,
+        "quoteHash": "abc123def456",
+        "coverageOptions": {
+          "trcOption": {
+            "available": true,
+            "selected": false,
+            "price": 110.24
+          }
+        },
+        "policyExampleUrl": "https://example.com/sample-policy.pdf",
+        "quoteUrl": "https://example.com/quote.pdf",
+        "quotePageUrl": "https://example.com/quote",
+        "offerDescription": {
+          "whatsCovered": {
+            "trip": {
+              "title": "Trip protection",
+              "items": [
+                {
+                  "title": "Trip cancellation",
+                  "amountDescription": "Up to 100% of trip cost"
+                }
+              ]
+            }
+          },
+          "disclaimer": "Disclaimer text to show with the offer."
+        }
+      }
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+{/* code-samples:end quote-response */}
+
+### Add-ons
+
+Add-ons, like CFAR and rental car coverage, extend a product's coverage. Quotes contain available add-ons for the traveller and trip. See [Add-ons](/flights/add-ons) for more details.
+
+## Requote
+
+Recalculate quotes when trip cost, dates, add-ons, or traveller details change.
+
+To recalculate an insurance quote, send its `quoteHash`. To recalculate the full group of quotes, send the `groupHash`.
+
+To change add-ons, send the insurance quote's `quoteHash`.
+
+When trip dates change, send `tripStartDate` and `tripEndDate`.
+
+The endpoint always returns a multi-quote response.
+
+## Validation rules
+
+Faye validates the quote against residency, destination, product, trip timing, traveller count, trip cost, and add-on availability. When a check fails, the API returns `400` and explains why in `message`. See [Errors](/flights/errors) for how to handle each error.
+
+### Request checks
+
+The API checks these before it prices a quote and when you requote. The messages are exact.
+
+| Rule | `message` |
+| --- | --- |
+| Dates use the `yyyy-mm-dd` format. | `Departure date must be a valid date in the format yyyy-mm-dd`, and the same for the return date and date of birth. |
+| The departure date is before the return date. | `Departure date must be before return date.` |
+| The departure date is in the future. | `Departure date must be in the future.` |
+| The return date is in the future. | `Return date must be in the future.` |
+| The trip cost isn't negative. | ``Value of trip can`t be less than 0`` |
+| Send the main traveller's `state` as a state code or full state name, such as `CA` or `California`. | `Either residence (string) or residency.areaLevel1 must be provided`, `residence must be a valid US state (2-letter code or full name, e.g. CA); only US residents can be quoted`, `country must be 'US' (only US residents can be quoted)` |
+| Each destination `country` is a 2-letter ISO country code. | `destination.0.country must be longer than or equal to 2 characters` when `country` is missing. The number is the destination's position in the array. |
+| A recalculation sends `quoteHash` or `groupHash`. | `quoteHash is required when groupHash is not provided` |
+| Add-ons go in `coverageOptions`. | `Cannot provide addons property. Please provide coverageOptions.` |
+| Every selected add-on is one Faye knows. | `Unknown addon key(s) with selected: true: ...` |
+| A group hash matches a quote group. | `No quotes found for the given group hash` |
+
+### Common product rules
+
+These limits can vary by product, state, and partner configuration. When one fails, the API passes its reason on in `message`.
+
+| Field | Limit |
+| --- | --- |
+| Trip length | Up to 90 days from `departureDate` to `returnDate`. |
+| `tripCost` | Up to $50,000 per traveller and $150,000 per group. |
+| `travellers` | 1 to 10 travellers per policy. |
+| Age | Travellers can be up to 105 years old. |
+| Destinations | Restricted countries can't be quoted. See [Errors for one product](#errors-for-one-product). |
+| Pre-existing conditions waiver | Buy within 14 days of the initial trip deposit in most states, or 21 days in WA and MO. |
+
+### Errors for one product
+
+Some rules apply to each product separately. When a product can't be quoted, the request still succeeds with `201`, and that product's item in `quotes` has an `error` instead of a `quote`. For example, every product returns `"error": "This is a restricted country"` when the destination is a restricted country.
+
+Show only the items that have a `quote`. If no item has one, don't show the insurance panel.
+
+For add-on rules, see [Add-ons](/flights/add-ons#add-on-rules).

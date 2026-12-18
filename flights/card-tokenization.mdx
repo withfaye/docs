@@ -1,0 +1,187 @@
+---
+title: "Card tokenization"
+description: "Create a payment-provider token and pass it to Faye when purchasing coverage."
+icon: "credit-card"
+---
+
+<div className="fy-show-toc" />
+
+Faye does not accept raw card numbers, expiration dates, or CVV values. Tokenize the card with your approved payment provider, then send only the provider token to Faye.
+
+Faye supports two payment providers: Checkout.com (`checkOut`) and Stripe (`stripe`). Faye sets up one for your account during onboarding.
+
+## Tokenization flow
+
+<Steps>
+  <Step title="Collect card details with a provider-controlled UI">
+    Use the hosted fields, web component, SDK, or tokenization endpoint approved during Faye onboarding.
+  </Step>
+
+  <Step title="Receive a single-use provider token">
+    The provider returns a single-use card token, such as `tok_...` for Stripe.
+  </Step>
+
+  <Step title="Send the token to your backend">
+    Your backend uses the token with the quote hash for the purchase request.
+
+    Your backend should get the quote hash, payment token, and any traveller details not captured during quote creation to purchase insurance.
+  </Step>
+
+  <Step title="Purchase the quote">
+    Send the token in `paymentInfo.paymentToken` and the `paymentInfo.paymentService` in the [purchase request](/flights/purchase/purchase-policy). See [Send the token and purchase](#send-the-token-and-purchase).
+  </Step>
+</Steps>
+
+<Warning>
+  Never log card numbers, CVV values, or full provider tokenization responses.
+</Warning>
+
+<Note>
+  Generate payment tokens immediately before purchase because they are single-use and may expire quickly.
+</Note>
+
+## Checkout.com
+
+Use Checkout.com when Faye has set up your account with `paymentService: "checkOut"`.
+
+Collect the card with Checkout.com Flow, using its card component.
+
+<div className="fy-steps-collapsible">
+
+<Steps>
+  <Step title="Load Flow">
+    Load the Flow library from `https://checkout-web-components.checkout.com/index.js`. Don't download, host, or bundle it yourself: Checkout.com requires this to keep you PCI compliant.
+  </Step>
+
+  <Step title="Mount the card component">
+    Initialize Flow with the public key, base URL prefix, and payment session that Faye provides. Then add the card component to your checkout form. The traveller's card details stay inside Checkout.com's hosted fields.
+  </Step>
+
+  <Step title="The traveller enters their card">
+    The traveller types their card details into the card component.
+  </Step>
+
+  <Step title="Create the token">
+    From your own pay button, call `cardComponent.tokenize()`. It sends the card details straight to Checkout.com and returns a token.
+
+{/* code-samples:start checkout-token */}
+
+<CodeGroup>
+
+```javascript JavaScript
+// In the browser, with Flow loaded from https://checkout-web-components.checkout.com/index.js.
+// Use the public key, base URL prefix, and payment session that Faye provides.
+const checkout = await CheckoutWebComponents({
+  publicKey: CHECKOUT_PUBLIC_KEY,
+  baseURLPrefix: CHECKOUT_BASE_URL_PREFIX,
+  paymentSession: CHECKOUT_PAYMENT_SESSION,
+  environment: "sandbox", // "production" when you go live
+});
+
+// Mount the card component in your checkout form, such as <div id="card-container"></div>.
+const cardComponent = checkout.create("card");
+if (await cardComponent.isAvailable()) {
+  cardComponent.mount("#card-container");
+}
+
+// tokenize() runs from your own pay button.
+document.getElementById("pay-button").addEventListener("click", async () => {
+  const { data } = await cardComponent.tokenize();
+
+  // Send the token to your backend for the purchase request.
+  await sendTokenToBackend(data.token);
+});
+```
+
+</CodeGroup>
+
+{/* code-samples:end checkout-token */}
+  </Step>
+</Steps>
+
+</div>
+
+<Info>
+  Never put your Faye bearer token or any Checkout.com secret key in browser code.
+</Info>
+
+Checkout.com references: [Get started with Flow](https://www.checkout.com/docs/payments/accept-payments/accept-a-payment-on-your-website/get-started-with-flow), [Flow library reference](https://www.checkout.com/docs/payments/accept-payments/accept-a-payment-on-your-website/flow-library-reference), [CheckoutWebComponents](https://www.checkout.com/docs/payments/accept-payments/accept-a-payment-on-your-website/flow-library-reference/checkoutwebcomponents), and [FlowComponent, including `tokenize()`](https://www.checkout.com/docs/payments/accept-payments/accept-a-payment-on-your-website/flow-library-reference/flowcomponent).
+
+## Stripe
+
+Use Stripe when Faye has set up your account with `paymentService: "stripe"`.
+
+<div className="fy-steps-collapsible">
+
+<Steps>
+  <Step title="Mount the Card Element">
+    Add the Card Element to your checkout form. The traveller's card details stay inside Stripe's iframe.
+  </Step>
+
+  <Step title="The traveller enters their card">
+    The traveller types their card details into the Card Element.
+  </Step>
+
+  <Step title="Create the token">
+    `stripe.createToken` sends the card details straight to Stripe and returns a single-use token (`tok_...`).
+
+{/* code-samples:start stripe-token */}
+
+<CodeGroup>
+
+```javascript JavaScript
+// In the browser, with Stripe.js loaded from https://js.stripe.com/v3.
+const stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+
+// Mount the Card Element in your checkout form, such as <div id="card-element"></div>.
+const elements = stripe.elements();
+const cardElement = elements.create("card");
+cardElement.mount("#card-element");
+
+// When the traveller submits the form, create a single-use card token.
+const { token, error } = await stripe.createToken(cardElement, {
+  name: "Jane Doe",
+  address_zip: "94105",
+});
+
+if (error) {
+  // Show error.message next to the card field.
+  throw new Error(error.message);
+}
+
+// Send the token (tok_...) to your backend for the purchase request.
+const paymentToken = token.id;
+```
+
+</CodeGroup>
+
+{/* code-samples:end stripe-token */}
+  </Step>
+</Steps>
+
+</div>
+
+<Note>
+  Use the Card Element. Stripe's newer Payment Element doesn't create card tokens.
+</Note>
+
+Stripe references: [Card Element](https://docs.stripe.com/js/elements_object/create_element?type=card) and [Create a token](https://docs.stripe.com/js/tokens/create_token).
+
+## Send the token and purchase
+
+With either provider, the last two steps are the same:
+
+1. Send the token from the browser to your backend.
+2. From your backend, call [`POST /v2/purchase`](/flights/purchase/purchase-policy) with the quote hash, the travellers, and `paymentInfo`. Send the token in `paymentInfo.paymentToken` and your provider in `paymentInfo.paymentService`: `checkOut` for Checkout.com or `stripe` for Stripe. See [Policies](/flights/policies#purchase-request) for every field.
+
+Test it with **Try it** on the [Purchase policy](/flights/purchase/purchase-policy) reference page.
+
+Your code and servers never see the card number, which keeps you out of most PCI requirements.
+
+## Payment errors
+
+See [Purchase errors](/flights/errors#purchase-errors) for what each payment error means and how to recover. Payment tokens are single-use: when the payment is declined, create a new provider token before you retry.
+
+## Test cards
+
+Use the test card numbers provided by your payment provider while testing. Do not use real cards in sandbox.

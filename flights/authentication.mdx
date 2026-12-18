@@ -1,0 +1,176 @@
+---
+title: "Authentication"
+description: "Authenticate every request with your Faye-issued bearer token."
+icon: "lock"
+---
+
+The Faye API authenticates requests with bearer tokens. Faye issues your tokens during partner onboarding.
+
+Send your token in the `Authorization` header of every request. Requests without a valid token fail with `403 Forbidden`.
+
+{/* code-samples:start */}
+
+<CodeGroup>
+
+```bash cURL
+curl "https://partnerapi.fayehq.com/v2/quote/multi/group123def456" \
+  -H "Authorization: Bearer $FAYE_API_TOKEN" \
+  -H "Content-Type: application/json"
+```
+
+```javascript JavaScript
+const response = await fetch("https://partnerapi.fayehq.com/v2/quote/multi/group123def456", {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${process.env.FAYE_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+});
+
+const data = await response.json();
+```
+
+```javascript Node.js
+import axios from "axios";
+
+const response = await axios.get("https://partnerapi.fayehq.com/v2/quote/multi/group123def456", {
+  headers: {
+    Authorization: `Bearer ${process.env.FAYE_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+});
+
+console.log(response.data);
+```
+
+```python Python
+import os
+
+import requests
+
+response = requests.get(
+    "https://partnerapi.fayehq.com/v2/quote/multi/group123def456",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAYE_API_TOKEN']}",
+        "Content-Type": "application/json",
+    },
+    timeout=30,
+)
+
+data = response.json()
+```
+
+```ruby Ruby
+require "json"
+require "net/http"
+
+uri = URI("https://partnerapi.fayehq.com/v2/quote/multi/group123def456")
+request = Net::HTTP::Get.new(uri)
+request["Authorization"] = "Bearer #{ENV.fetch("FAYE_API_TOKEN")}"
+request["Content-Type"] = "application/json"
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) do |http|
+  http.request(request)
+end
+
+data = JSON.parse(response.body)
+```
+
+```php PHP
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new GuzzleHttp\Client();
+
+$response = $client->request('GET', 'https://partnerapi.fayehq.com/v2/quote/multi/group123def456', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAYE_API_TOKEN'),
+        'Content-Type' => 'application/json',
+    ],
+    'http_errors' => false,
+]);
+
+$data = json_decode((string) $response->getBody(), true);
+```
+
+```java Java
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://partnerapi.fayehq.com/v2/quote/multi/group123def456"))
+    .header("Authorization", "Bearer " + System.getenv("FAYE_API_TOKEN"))
+    .header("Content-Type", "application/json")
+    .GET()
+    .build();
+
+HttpResponse<String> response = HttpClient.newHttpClient()
+    .send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```go Go
+package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+)
+
+func main() {
+	req, _ := http.NewRequest("GET", "https://partnerapi.fayehq.com/v2/quote/multi/group123def456", nil)
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("FAYE_API_TOKEN"))
+	req.Header.Set("Content-Type", "application/json")
+
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+
+	data, _ := io.ReadAll(res.Body)
+	fmt.Println(res.StatusCode, string(data))
+}
+```
+
+</CodeGroup>
+
+{/* code-samples:end */}
+
+## Environments
+
+Each token works in one environment only. A sandbox token is rejected in production, and a production token is rejected in sandbox.
+
+See [Environments](/flights/introduction#environments) for the base URLs.
+
+Build and test in sandbox first. Faye issues your production token during [going live](/get-started/going-live).
+
+## Keep your token secret
+
+Your token can quote and purchase policies on behalf of your business. Treat it like a password.
+
+- Call Faye from your backend only. Never put a token in browser code, mobile apps, or anything a traveller can download. Browsers can't call the API anyway: Faye doesn't accept cross-origin requests, so the browser blocks them before Faye sees them.
+- Store tokens in your secrets manager, not in source code.
+- Keep tokens out of logs, analytics, error trackers, and support screenshots.
+- Send every request over HTTPS.
+- If a token may have been exposed, contact [support@withfaye.com](mailto:support@withfaye.com) to rotate it.
+
+<Warning>
+  Your payment provider's public key is not a Faye token. Use the public key in the browser for [card tokenization](/flights/card-tokenization) only. Use your Faye token only from your server.
+</Warning>
+
+## Troubleshoot `403 Forbidden`
+
+| Cause | Fix |
+| --- | --- |
+| The `Authorization` header is missing. | Send `Authorization: Bearer <token>` on every request. |
+| The header doesn't start with `Bearer `. | Put `Bearer` and a space before the token. |
+| The token belongs to the other environment. | Use your sandbox token with the sandbox URL and your production token with the production URL. |
+| The token is mistyped or has been deactivated. | Copy the active token from your onboarding package, or contact Faye support. |
+| The endpoint isn't enabled for your account. | Some endpoints, such as [`GET /v1/product`](/flights/product/get-all-products), are enabled per partner. Ask Faye to enable it. |
+
+See [Errors](/flights/errors) for the error format and the other status codes.

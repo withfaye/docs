@@ -1,0 +1,131 @@
+---
+title: "How it works"
+description: "Add Faye travel insurance to your booking flow in two API calls."
+icon: "map"
+---
+
+Faye adds travel insurance to your booking flow with two API calls: one to quote the trip and one to purchase the policy. You show the offers in your own UI and collect the card with your payment provider. Faye handles pricing, payment, policy issuing, and everything after.
+
+## How it fits your flow
+
+The traveller only sees your UI. Your platform calls Faye from the backend, so your bearer token never reaches the browser.
+
+<div className="fy-block fy-diagram">
+  <div className="fy-light">
+    <img className="fy-anim" src="/images/flow-light-animated.svg" alt="Swimlane diagram with four lanes: partner UI, payment provider, partner platform, and Faye API. The traveller selects a trip, and your platform gets quotes with POST /v2/quote/multi (call 1), then shows the offers in your insurance panel. At checkout, the browser sends the card directly to your payment provider, Checkout.com or Stripe (outside Faye), which returns a payment token to your platform. Your platform sends the quote hash and token to POST /v2/purchase (call 2). Faye charges the card, issues the policy, and emails the traveller, and your confirmation page shows the policy." />
+    <img className="fy-still" src="/images/flow-light.svg" alt="Swimlane diagram with four lanes: partner UI, payment provider, partner platform, and Faye API. The traveller selects a trip, and your platform gets quotes with POST /v2/quote/multi (call 1), then shows the offers in your insurance panel. At checkout, the browser sends the card directly to your payment provider, Checkout.com or Stripe (outside Faye), which returns a payment token to your platform. Your platform sends the quote hash and token to POST /v2/purchase (call 2). Faye charges the card, issues the policy, and emails the traveller, and your confirmation page shows the policy." loading="lazy" />
+    <img className="fy-narrow" src="/images/flow-light-mobile.svg" alt="Swimlane diagram with four lanes: partner UI, payment provider, partner platform, and Faye API. The traveller selects a trip, and your platform gets quotes with POST /v2/quote/multi (call 1), then shows the offers in your insurance panel. At checkout, the browser sends the card directly to your payment provider, Checkout.com or Stripe (outside Faye), which returns a payment token to your platform. Your platform sends the quote hash and token to POST /v2/purchase (call 2). Faye charges the card, issues the policy, and emails the traveller, and your confirmation page shows the policy." loading="lazy" />
+  </div>
+  <div className="fy-dark">
+    <img className="fy-anim" src="/images/flow-dark-animated.svg" alt="Swimlane diagram with four lanes: partner UI, payment provider, partner platform, and Faye API. The traveller selects a trip, and your platform gets quotes with POST /v2/quote/multi (call 1), then shows the offers in your insurance panel. At checkout, the browser sends the card directly to your payment provider, Checkout.com or Stripe (outside Faye), which returns a payment token to your platform. Your platform sends the quote hash and token to POST /v2/purchase (call 2). Faye charges the card, issues the policy, and emails the traveller, and your confirmation page shows the policy." />
+    <img className="fy-still" src="/images/flow-dark.svg" alt="Swimlane diagram with four lanes: partner UI, payment provider, partner platform, and Faye API. The traveller selects a trip, and your platform gets quotes with POST /v2/quote/multi (call 1), then shows the offers in your insurance panel. At checkout, the browser sends the card directly to your payment provider, Checkout.com or Stripe (outside Faye), which returns a payment token to your platform. Your platform sends the quote hash and token to POST /v2/purchase (call 2). Faye charges the card, issues the policy, and emails the traveller, and your confirmation page shows the policy." loading="lazy" />
+    <img className="fy-narrow" src="/images/flow-dark-mobile.svg" alt="Swimlane diagram with four lanes: partner UI, payment provider, partner platform, and Faye API. The traveller selects a trip, and your platform gets quotes with POST /v2/quote/multi (call 1), then shows the offers in your insurance panel. At checkout, the browser sends the card directly to your payment provider, Checkout.com or Stripe (outside Faye), which returns a payment token to your platform. Your platform sends the quote hash and token to POST /v2/purchase (call 2). Faye charges the card, issues the policy, and emails the traveller, and your confirmation page shows the policy." loading="lazy" />
+  </div>
+</div>
+
+<AccordionGroup>
+  <Accordion title="1. Get a quote when the traveller picks a trip" icon="search">
+    Send the trip, residency, and traveller details to [`POST /v2/quote/multi`](/flights/quote/get-quote).
+
+    Faye returns one offer for each product available to that traveller, with its price, `quoteHash`, and `policyExampleUrl`.
+
+    Use the offers to build your insurance panel. If the quote request fails, don't show the panel.
+  </Accordion>
+
+  <Accordion title="Get a payment token at checkout" icon="credit-card">
+    Collect the card with your Faye-approved payment provider.
+
+    The provider returns a single-use payment token.
+
+    See [Card tokenization](/flights/card-tokenization) for Checkout.com and Stripe examples.
+  </Accordion>
+
+  <Accordion title="2. Purchase the policy" icon="badge-check">
+    From your backend, send the quote hash and payment token to [`POST /v2/purchase`](/flights/purchase/purchase-policy).
+
+    Faye charges the traveller, issues the policy, and sends the confirmation email.
+
+    Show the `purchaseId`, `policyUrl`, and `receiptUrl` on your confirmation page.
+  </Accordion>
+</AccordionGroup>
+
+## Two API calls
+
+<div className="fy-block fy-steps">
+  <div className="fy-step">
+    <div className="fy-step-head"><span className="fy-num">1</span>Quote</div>
+    <a className="fy-endpoint" href="/flights/quote/get-quote">POST /v2/quote/multi</a>
+    <p className="fy-when"><span className="fy-when-label">When</span> the traveller picks a trip</p>
+    <div className="fy-io">
+      <div className="fy-io-row"><span className="fy-label">You send</span><span className="fy-value">Trip details</span></div>
+      <div className="fy-io-row"><span className="fy-label">You get</span><span className="fy-value">Insurance offers</span></div>
+    </div>
+  </div>
+
+  <div className="fy-step fy-where-provider">
+    <div className="fy-step-head"><span className="fy-num fy-num-none" aria-hidden="true"></span>Pay</div>
+    <a className="fy-endpoint fy-endpoint-muted" href="/flights/card-tokenization">Your payment provider, not Faye</a>
+    <p className="fy-when"><span className="fy-when-label">When</span> the traveller checks out with insurance</p>
+    <div className="fy-io">
+      <div className="fy-io-row"><span className="fy-label">You send</span><span className="fy-value">The card details, from the browser to your payment provider</span></div>
+      <div className="fy-io-row"><span className="fy-label">You get</span><span className="fy-value">A payment token</span></div>
+    </div>
+  </div>
+
+  <div className="fy-step">
+    <div className="fy-step-head"><span className="fy-num">2</span>Purchase</div>
+    <a className="fy-endpoint" href="/flights/purchase/purchase-policy">POST /v2/purchase</a>
+    <p className="fy-when"><span className="fy-when-label">When</span> the payment token is ready</p>
+    <div className="fy-io">
+      <div className="fy-io-row"><span className="fy-label">You send</span><span className="fy-value">The token, the quote hash, and traveller details</span></div>
+      <div className="fy-io-row"><span className="fy-label">You get</span><span className="fy-value">The issued policy</span></div>
+    </div>
+  </div>
+</div>
+
+<Note>
+  Card tokenization goes to your payment provider, not to Faye. Card details never touch Faye or your servers. Only the payment token does.
+</Note>
+
+## Who does what
+
+<div className="fy-block fy-split">
+  <div className="fy-panel fy-panel-sky">
+    <p className="fy-panel-title">You build</p>
+    <ul className="fy-checks">
+      <li>An insurance panel in your UI</li>
+      <li>The calls to the Faye API</li>
+      <li>Policy details on your confirmation page</li>
+    </ul>
+  </div>
+
+  <div className="fy-panel fy-panel-lavender">
+    <p className="fy-panel-title">Faye handles</p>
+    <ul className="fy-checks">
+      <li>The right cover options for each trip</li>
+      <li>Pricing</li>
+      <li>Regulation and compliance</li>
+      <li>Payment</li>
+      <li>Policy issuing</li>
+      <li>The confirmation email</li>
+      <li>Claims</li>
+      <li>Reporting</li>
+    </ul>
+  </div>
+</div>
+
+## After purchase
+
+You can get, update, and cancel a policy after purchase. See [Policies](/flights/policies#get-a-policy).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Start the integration" icon="rocket" href="/flights/quotes">
+    Get your first quotes in sandbox.
+  </Card>
+
+  <Card title="Going live" icon="flag" href="/get-started/going-live">
+    Six steps from sandbox to your first live policy.
+  </Card>
+</CardGroup>

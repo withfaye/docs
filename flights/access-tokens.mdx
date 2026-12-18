@@ -1,0 +1,187 @@
+---
+title: "Access tokens"
+description: "Get short-lived access tokens with your client credentials, and keep them fresh."
+icon: "key-round"
+---
+
+{/*
+  DRAFT: target design. This page is excluded in .mintignore because the API doesn't have a token endpoint yet.
+  Today partners get static bearer tokens that never expire (TokenV2: token + active flag, several per partner).
+
+  Confirm with engineering before publishing:
+  - Flow: OAuth 2.0 client credentials (RFC 6749, section 4.4)
+  - Endpoint: POST /oauth/token on the same base URLs, no bearer token required
+  - Body: application/x-www-form-urlencoded with grant_type, client_id, client_secret (also accept HTTP Basic auth?)
+  - Access token lifetime: 1 hour (expires_in: 3600)
+  - Error format: OAuth standard { error, error_description }, which differs from the API's usual { statusCode, message, error }
+  - Rate limit on the token endpoint, and its 429 behavior
+  - Secret rotation: how often, length of the overlap period (14 days below), and how partners receive the new secret
+  - Migration: how long static tokens keep working, and how partners are told
+  - Whether a revoked or expired access token returns 401 (recommended) or 403, like a bad static token does today
+
+  To publish:
+  1. Remove the line from .mintignore and add this page to the Overview group in docs.json, after Authentication.
+  2. Update flights/authentication.mdx: replace "Faye issues your tokens during onboarding" with client credentials,
+     and link here.
+  3. Update get-started/going-live.mdx step 6 ("Set your production token") to "Set your production client credentials".
+  4. Add the endpoint to the spec (via the API code) and to errors.mdx.
+*/}
+
+Faye's access tokens are short-lived. Your server gets a new one from the token endpoint whenever the current one is about to expire. This lets Faye rotate credentials regularly, without manual token swaps and without downtime.
+
+You need two values from Faye:
+
+| Credential | What it is | Lifetime |
+| --- | --- | --- |
+| **Client ID** | Identifies your partner account. Not secret, but keep it out of browser code. | Doesn't change. |
+| **Client secret** | Proves the request comes from you. Treat it like a password. | Rotated by Faye regularly. See [Secret rotation](#secret-rotation). |
+
+You exchange them for an **access token**, which you send in the `Authorization` header of every other API call, as described in [Authentication](/flights/authentication). Access tokens expire after one hour.
+
+Each environment has its own client credentials. Sandbox credentials don't work in production, and production credentials don't work in sandbox.
+
+## Get an access token
+
+Send your client ID and secret to `POST /oauth/token`. This endpoint doesn't need a bearer token.
+
+| Parameter | Required | Description |
+| --- | --- | --- |
+| `grant_type` | Yes | Always `client_credentials`. |
+| `client_id` | Yes | Your client ID. |
+| `client_secret` | Yes | Your current client secret. |
+
+Send the parameters form-encoded (`application/x-www-form-urlencoded`), as the OAuth 2.0 standard requires. Most HTTP and OAuth libraries do this for you.
+
+The response gives you the token and how long it lasts:
+
+| Field | Description |
+| --- | --- |
+| `access_token` | The token to send as `Authorization: Bearer <access_token>`. |
+| `token_type` | Always `Bearer`. |
+| `expires_in` | Seconds until the token expires, such as `3600`. |
+
+## Keep your token fresh
+
+Request tokens from your server only, never from a browser or mobile app.
+
+1. **Cache the token.** Reuse it for every API call until it's close to expiring. Don't request a new token for each call: the token endpoint is rate limited.
+2. **Refresh early.** Get a new token when less than five minutes remain, based on `expires_in`. Refreshing early avoids failed calls at the moment of expiry.
+3. **Recover from rejected tokens.** If an API call fails because the token was rejected, get a new token once and retry the call. If it fails again, stop and alert your team: your client secret may have been rotated or revoked.
+4. **Share one token across your servers.** If you run several instances, keep the token in a shared cache, so they don't all request tokens at the same time.
+
+<Tip>
+  Most OAuth 2.0 client libraries handle caching and refreshing for you. Look for "client credentials" support in your language's OAuth library.
+</Tip>
+
+## Secret rotation
+
+Faye rotates client secrets regularly, and immediately if a secret may have been exposed. Rotation never interrupts your traffic:
+
+1. Faye sends you a new client secret ahead of the change.
+2. For 14 days, both the old and the new secret work.
+3. Switch your secrets manager to the new secret during that period. New access tokens then come from the new secret, and nothing else changes.
+4. When the period ends, Faye revokes the old secret. Access tokens already issued keep working until they expire.
+
+Store the client secret in your secrets manager, so you can update it without a code change or deployment.
+
+<Warning>
+  If you think your client secret was exposed, contact [support@withfaye.com](mailto:support@withfaye.com) right away. Faye revokes it and issues a new one without the 14-day overlap.
+</Warning>
+
+## Errors
+
+The token endpoint returns OAuth 2.0 errors. They use `error` and `error_description` fields instead of the `statusCode` and `message` fields that other endpoints use.
+
+| Status | `error` | What it means | What to do |
+| --- | --- | --- | --- |
+| `400` | `invalid_request` | A parameter is missing or repeated. | Send `grant_type`, `client_id`, and `client_secret`, form-encoded. |
+| `400` | `unsupported_grant_type` | `grant_type` isn't `client_credentials`. | Set `grant_type` to `client_credentials`. |
+| `401` | `invalid_client` | The client ID or secret is wrong, revoked, or for the other environment. | Check that you're using the current secret for this environment. Don't retry in a loop. |
+| `429` | `rate_limited` | Too many token requests. | Wait for the `Retry-After` header, and cache tokens instead of requesting one per call. |
+
+<RequestExample>
+
+```bash Get a token
+curl "https://partnerapi.fayehq.com/oauth/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials" \
+  -d "client_id=$FAYE_CLIENT_ID" \
+  -d "client_secret=$FAYE_CLIENT_SECRET"
+```
+
+```js Cache and refresh
+let cached = null; // { token, expiresAt }
+
+async function getAccessToken() {
+  const fiveMinutes = 5 * 60 * 1000;
+  if (cached && cached.expiresAt - Date.now() > fiveMinutes) {
+    return cached.token;
+  }
+
+  const response = await fetch(`${FAYE_BASE_URL}/oauth/token`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: FAYE_CLIENT_ID,
+      client_secret: FAYE_CLIENT_SECRET
+    })
+  });
+
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new Error(`Faye token request failed: ${error}`);
+  }
+
+  const { access_token, expires_in } = await response.json();
+  cached = {
+    token: access_token,
+    expiresAt: Date.now() + expires_in * 1000
+  };
+  return cached.token;
+}
+```
+
+```js Use the token
+async function callFaye(path, body, retried = false) {
+  const response = await fetch(`${FAYE_BASE_URL}${path}`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${await getAccessToken()}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+
+  // Token rejected: get a fresh one and retry once.
+  if (response.status === 401 && !retried) {
+    cached = null;
+    return callFaye(path, body, true);
+  }
+
+  return response;
+}
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200 Token
+{
+  "access_token": "<access_token>",
+  "token_type": "Bearer",
+  "expires_in": 3600
+}
+```
+
+```json 401 Invalid client
+{
+  "error": "invalid_client",
+  "error_description": "Client authentication failed."
+}
+```
+
+</ResponseExample>
