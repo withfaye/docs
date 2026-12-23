@@ -1,70 +1,66 @@
 ---
 title: "Faye Partner Sales API"
-description: "Sell Faye travel protection from your own checkout or advisor workflow."
+sidebarTitle: "Overview"
+description: "Add Faye travel insurance to your booking or advisor workflow."
 icon: "plane"
 ---
 
-Use the Faye Partner Sales API to quote travel protection, present plan documents, collect payment, and issue policies for travelers.
-
-New integrations should use the V2 multi-quote and purchase flow:
-
-1. Create quotes with trip, residency, traveler, and add-on details.
-2. Let the traveler select a product, then show the selected price and sample policy document.
-3. Tokenize the traveler's credit card with your approved payment provider.
-4. Purchase the quote with the quote hash and payment token.
-5. Store the returned policy code, policy URL, and receipt URL.
+<div className="fy-block fy-hero">
+  <p className="fy-eyebrow">Faye for partners</p>
+  <p className="fy-hero-title">Travel insurance in 2 API calls</p>
+  <p className="fy-hero-sub">You own the experience. Faye handles the insurance.</p>
+  <p>Use the Faye Partner Sales API to quote travel protection, present plan documents, collect payment, and issue policies for travellers.</p>
+  <div className="fy-sides">
+    <div className="fy-side fy-side-you">
+      <p className="fy-side-title"><Icon icon="store" size={16} />You</p>
+      <div className="fy-chips">
+        <span className="fy-chip"><Icon icon="panels-top-left" size={14} />Insurance panel in your booking flow</span>
+        <span className="fy-chip"><Icon icon="code" size={14} />Two API calls from your backend</span>
+      </div>
+    </div>
+    <div className="fy-side fy-side-faye">
+      <p className="fy-side-title"><Icon icon="shield-check" size={16} />Faye</p>
+      <div className="fy-chips">
+        <span className="fy-chip"><Icon icon="umbrella" size={14} />Cover options</span>
+        <span className="fy-chip"><Icon icon="tag" size={14} />Pricing</span>
+        <span className="fy-chip"><Icon icon="scale" size={14} />Compliance</span>
+        <span className="fy-chip"><Icon icon="credit-card" size={14} />Payment</span>
+        <span className="fy-chip"><Icon icon="file-check" size={14} />Policy issuing</span>
+        <span className="fy-chip"><Icon icon="mail" size={14} />Confirmation email</span>
+        <span className="fy-chip"><Icon icon="life-buoy" size={14} />Claims</span>
+        <span className="fy-chip"><Icon icon="chart-column" size={14} />Reporting</span>
+      </div>
+    </div>
+  </div>
+  <a className="fy-link-button" href="/get-started/how-it-works">See how it works →</a>
+</div>
 
 <CardGroup cols={2}>
-  <Card title="Start the integration" icon="rocket" href="/quickstart">
-    Quote and purchase a policy with the recommended V2 flow.
+  <Card title="How it works" icon="map" href="/get-started/how-it-works">
+    See the two calls and how they fit your booking flow.
   </Card>
 
-  <Card title="Authentication" icon="lock" href="/api-reference/authentication">
+  <Card title="Start the integration" icon="rocket" href="/flights/quotes">
+    Get your first quotes in sandbox.
+  </Card>
+
+  <Card title="Authentication" icon="lock" href="/flights/authentication">
     Send your Faye-issued bearer token with every API request.
   </Card>
 
-  <Card title="Card tokenization" icon="credit-card" href="/api-reference/card-tokenization">
+  <Card title="Card tokenization" icon="credit-card" href="/flights/card-tokenization">
     Get a payment token without sending card numbers to Faye.
   </Card>
 
-  <Card title="Claims API" icon="file-heart" href="/api-reference/claims-overview">
-    Let travelers submit claims, upload files, and track review status.
+  <Card title="Introduction" icon="code" href="/flights/introduction">
+    The two core calls, base URLs, and how to try every endpoint from the docs.
   </Card>
 
-  <Card title="Endpoint reference" icon="code" href="/api-reference/introduction">
-    Review the generated OpenAPI reference for every endpoint and schema.
+  <Card title="Going live" icon="flag" href="/get-started/going-live">
+    Six steps from sandbox to your first live policy.
   </Card>
 </CardGroup>
 
-## Base URLs
+## Environments
 
-| Environment | Base URL |
-| --- | --- |
-| Production | `https://partnerapi.withfaye.com` |
-| Staging | `https://partnerapi.fayehq.com` |
-| Development | `https://partnerapi.faye-dev.com` |
-
-Use staging credentials against staging URLs and production credentials against production URLs. Tokens are environment-specific.
-
-## Core objects
-
-| Object | What it represents |
-| --- | --- |
-| Quote | A priced offer for one product. A quote includes `currentPrice`, `quoteHash`, add-on availability, `policyExampleUrl`, `quoteUrl`, `quotePageUrl`, and `offerDescription`. |
-| Multi-quote | A group of quotes for the available products. It includes a `groupHash` and quote items with `product`, `productName`, and nested quote details. |
-| Policy | The purchased coverage. A successful purchase returns `purchaseId`, one or more traveler policy IDs, `totalPrice`, and policy or receipt URLs when available. |
-| Advisor | A licensed advisor profile under your partner account. Pass `advisorId` on quote and purchase calls when your integration is advisor-led. |
-
-## Recommended endpoints
-
-| Step | Endpoint |
-| --- | --- |
-| Create quotes for available products | [`POST /v2/quote/multi`](/api-reference/quote-&-save-v2/generate-multiple-quotes-v2) |
-| Recalculate a quote or group | [`POST /v2/quote/recalculate`](/api-reference/quote-&-save-v2/recalculate-quote-prices-v2) |
-| Purchase a quote | [`POST /v2/purchase`](/api-reference/purchase/save-and-pay-for-a-quote-v2) |
-| Retrieve a quote group | [`GET /v2/quote/multi/{groupHash}`](/api-reference/quote-&-save-v2/get-multi-quote-by-group-hash) |
-| Retrieve a policy | [`GET /v1/policy/code/{policyCode}/email/{email}`](/api-reference/policy/get-policy-by-policycode-and-email) |
-
-<Info>
-  V1 endpoints remain in the reference for existing integrations, including [`POST /v1/quote`](/api-reference/quote/generate-a-new-quote-single-product) and [`POST /v1/purchase`](/api-reference/purchase/purchase-coverage). Use V2 unless Faye tells you otherwise during onboarding.
-</Info>
+Build and test in sandbox, then go live in production. Tokens work in one environment only. See [Environments](/flights/introduction#environments) for the base URLs.

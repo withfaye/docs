@@ -4,7 +4,7 @@ description: "Open a claim file with policy, claimant, incident, and document de
 icon: "file-plus-2"
 ---
 
-Submit First Notice of Loss after you have confirmed the claim type and collected the basic incident details from the traveler.
+Submit First Notice of Loss after you have confirmed the claim type and collected the basic incident details from the traveller.
 
 ## Endpoint
 
@@ -65,13 +65,13 @@ curl "$FAYE_BASE_URL/v1/claims" \
 | `policyCode` | Yes | Policy group code returned by purchase or policy lookup. |
 | `claimType` | Yes | Claim type from `GET /v1/claims/types`. |
 | `externalId` | No | Your stable claim or booking identifier. |
-| `claimant` | Yes | Traveler or claimant reporting the loss. |
+| `claimant` | Yes | Traveller or claimant reporting the loss. |
 | `incident` | Yes | Date, type, location, summary, and estimated amount for the event. |
 | `documents` | No | Uploaded file IDs and document types. You can add files after FNOL submission. |
 
 ## Claimant
 
-Use `travelerPolicyId` when the claimant is one of the travelers on the purchased policy.
+Use `travelerPolicyId` when the claimant is one of the travellers on the purchased policy.
 
 ```json
 {
@@ -168,6 +168,6 @@ The response returns the updated claim.
 | --- | --- |
 | `400` | Missing required fields, invalid incident details, or unsupported document type. |
 | `401` | Missing or invalid bearer token. |
-| `404` | Policy or traveler policy ID was not found. |
+| `404` | Policy or traveller policy ID was not found. |
 | `409` | Claim cannot be edited in its current status. |
 | `422` | Claim type is not eligible for the policy or event date. |

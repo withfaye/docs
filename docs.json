@@ -8,72 +8,123 @@
     "dark": "#c0b0ff"
   },
   "favicon": "/favicon.svg",
+  "icons": {
+    "library": "lucide"
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Documentation",
+        "tab": "Get started",
         "groups": [
           {
-            "group": "Start here",
+            "group": "Get started",
             "pages": [
               "index",
-              "quickstart"
+              "get-started/how-it-works",
+              "get-started/going-live"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "menu": [
+          {
+            "item": "Flights",
+            "icon": "plane",
+            "groups": [
+              {
+                "group": "API reference",
+                "pages": [
+                  {
+                    "group": "Overview",
+                    "pages": [
+                      "flights/introduction",
+                      "flights/authentication",
+                      "flights/quotes",
+                      "flights/add-ons",
+                      "flights/card-tokenization",
+                      "flights/policies",
+                      "flights/errors"
+                    ],
+                    "expanded": false,
+                    "icon": "book-open"
+                  },
+                  {
+                    "group": "Purchase flow",
+                    "openapi": {
+                      "source": "api-reference/openapi.yaml",
+                      "directory": "flights"
+                    },
+                    "pages": [
+                      "POST /v2/quote/multi",
+                      "POST /v2/quote/recalculate",
+                      "POST /v2/purchase"
+                    ],
+                    "expanded": false,
+                    "icon": "shopping-cart"
+                  },
+                  {
+                    "group": "Post-purchase flow",
+                    "openapi": {
+                      "source": "api-reference/openapi.yaml",
+                      "directory": "flights"
+                    },
+                    "pages": [
+                      "POST /v1/amendment",
+                      "POST /v1/amendment/apply/changes",
+                      "DELETE /v1/amendment/cancel"
+                    ],
+                    "expanded": false,
+                    "icon": "file-pen"
+                  },
+                  {
+                    "group": "Other endpoints",
+                    "openapi": {
+                      "source": "api-reference/openapi.yaml",
+                      "directory": "flights"
+                    },
+                    "pages": [
+                      "GET /v1/policy/code/{policyCode}/email",
+                      "GET /v2/quote/multi/{groupHash}",
+                      "GET /v2/quote/multi/{groupHash}/{hashcode}",
+                      "GET /v1/product",
+                      "GET /v1/quote/products"
+                    ],
+                    "expanded": false,
+                    "icon": "list"
+                  }
+                ]
+              }
             ]
           },
           {
-            "group": "Core workflows",
-            "pages": [
-              "api-reference/authentication",
-              "api-reference/card-tokenization",
-              "api-reference/quotes",
-              "api-reference/purchase"
+            "item": "Stays",
+            "icon": "house",
+            "groups": [
+              {
+                "group": "Stays",
+                "pages": [
+                  "stays/overview"
+                ]
+              }
             ]
           },
           {
-            "group": "Claims",
-            "pages": [
-              "api-reference/claims-overview",
-              "api-reference/claims-intake",
-              "api-reference/claims-create",
-              "api-reference/claims-files",
-              "api-reference/claims-status-webhooks"
+            "item": "Ticketing",
+            "icon": "ticket",
+            "groups": [
+              {
+                "group": "Ticketing",
+                "pages": [
+                  "event-cover/overview"
+                ]
+              }
             ]
-          },
-          {
-            "group": "Operations",
-            "pages": [
-              "api-reference/advisors",
-              "api-reference/policies-amendments",
-              "api-reference/errors-rules"
-            ]
-          },
-          {
-            "group": "API reference",
-            "pages": [
-              "api-reference/introduction"
-            ]
-          },
-          {
-            "group": "Endpoint reference",
-            "openapi": "api-reference/openapi.yaml"
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Faye",
-          "href": "https://www.withfaye.com",
-          "icon": "house"
-        },
-        {
-          "anchor": "Contact",
-          "href": "https://www.withfaye.com/contact",
-          "icon": "message-circle"
-        }
-      ]
-    }
+    ]
   },
   "logo": {
     "light": "/logo/faye_wordmark_purple.svg",
@@ -103,5 +154,116 @@
       "facebook": "https://www.facebook.com/FayeTravelInsurance",
       "linkedin": "https://www.linkedin.com/company/fayetravelinsurance"
     }
+  },
+  "redirects": [
+    {
+      "source": "/flights/purchase",
+      "destination": "/flights/policies"
+    },
+    {
+      "source": "/quote-purchase/flights/policies-amendments",
+      "destination": "/flights/amendment/quote-policy-update"
+    },
+    {
+      "source": "/quote-purchase/travel/policies-amendments",
+      "destination": "/flights/amendment/quote-policy-update"
+    },
+    {
+      "source": "/short-term-rental/overview",
+      "destination": "/stays/overview"
+    },
+    {
+      "source": "/flights/quickstart",
+      "destination": "/flights/quotes"
+    },
+    {
+      "source": "/quickstart",
+      "destination": "/flights/quotes"
+    },
+    {
+      "source": "/api-reference/policies-amendments",
+      "destination": "/flights/amendment/quote-policy-update"
+    },
+    {
+      "source": "/api-reference/errors-rules",
+      "destination": "/flights/errors"
+    },
+    {
+      "source": "/quote-purchase/travel/errors-rules",
+      "destination": "/flights/errors"
+    },
+    {
+      "source": "/api-reference/quote/generate-multiple-quotes",
+      "destination": "/flights/quote/get-quote"
+    },
+    {
+      "source": "/api-reference/purchase/save-and-pay-for-a-quote",
+      "destination": "/flights/purchase/purchase-policy"
+    },
+    {
+      "source": "/api-reference/purchase/issue-policy",
+      "destination": "/flights/purchase/purchase-policy"
+    },
+    {
+      "source": "/api-reference/quote/recalculate-quote-prices",
+      "destination": "/flights/quote/requote"
+    },
+    {
+      "source": "/api-reference/quote/get-multi-quote-by-group-hash",
+      "destination": "/flights/quote/get-quote-group"
+    },
+    {
+      "source": "/api-reference/quote/get-quote-from-multi-quote-by-hashcode",
+      "destination": "/flights/quote/get-quote-from-group"
+    },
+    {
+      "source": "/api-reference/policy/get-policy-by-policycode-and-email",
+      "destination": "/flights/policy/get-policy"
+    },
+    {
+      "source": "/api-reference/amendment/calculate-the-amendment-cost",
+      "destination": "/flights/amendment/quote-policy-update"
+    },
+    {
+      "source": "/api-reference/amendment/apply-amendment-changes",
+      "destination": "/flights/amendment/update-policy"
+    },
+    {
+      "source": "/api-reference/amendment/cancel-a-policy",
+      "destination": "/flights/amendment/cancel-policy"
+    },
+    {
+      "source": "/quote-purchase/card-tokenization",
+      "destination": "/flights/card-tokenization"
+    },
+    {
+      "source": "/quote-purchase/flights/:slug*",
+      "destination": "/flights/:slug*"
+    },
+    {
+      "source": "/quote-purchase/travel/:slug*",
+      "destination": "/flights/:slug*"
+    },
+    {
+      "source": "/api-reference/:slug*",
+      "destination": "/flights/:slug*"
+    }
+  ],
+  "api": {
+    "examples": {
+      "languages": [
+        "curl",
+        "javascript",
+        "node",
+        "python",
+        "ruby",
+        "php",
+        "java",
+        "go"
+      ],
+      "defaults": "required",
+      "prefill": true
+    },
+    "optional": "collapsed"
   }
 }

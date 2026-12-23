@@ -1,0 +1,112 @@
+---
+title: "Errors"
+description: "How Faye reports failed requests and how to handle each one."
+icon: "triangle-alert"
+---
+
+<div className="fy-show-toc" />
+
+Faye uses standard HTTP status codes:
+
+- **`2xx`:** the request succeeded.
+- **`4xx`:** the request failed because of its content or your credentials, such as a missing field, an invalid trip, or a declined card. Fix the cause before you retry.
+- **`5xx`:** something went wrong while Faye processed the request.
+
+## Error object
+
+Most error responses have this JSON body.
+
+| Attribute | Type | Description |
+| --- | --- | --- |
+| `statusCode` | number | The HTTP status code, repeated in the body. |
+| `message` | string or array of strings | What went wrong. When several fields fail validation, `message` is an array with one entry per problem, such as `"property cardNumber should not exist"`. |
+| `error` | string | Usually the name of the status code, such as `Bad Request`. Some errors leave it out. |
+
+Handle `message` as either a string or an array. Branch your code on the HTTP status, not on the message text. Messages are written for people and their wording can change.
+
+## Status codes
+
+| Code | Name | What it means |
+| --- | --- | --- |
+| `200` | OK | The request succeeded. |
+| `201` | Created | The quote, purchase, or policy update was created. |
+| `400` | Bad Request | The request failed validation or a product rule, or the payment was declined. See [Bad request](#bad-request). |
+| `403` | Forbidden | The bearer token is missing, invalid, or inactive, or your account can't use this endpoint. See [Authentication](/flights/authentication). |
+| `404` | Not Found | The policy doesn't exist. Check the policy code. |
+| `429` | Too Many Requests | You sent too many requests in a short time. See [Rate limits](#rate-limits). |
+| `500` | Internal Server Error | An unexpected problem while processing the request. For a purchase, the payment may still have gone through. See [Timeouts and server errors](#timeouts-and-server-errors). |
+
+### Bad request
+
+A `400` covers several kinds of problems. Read `message` to tell them apart.
+
+| Cause | Example `message` | What to do |
+| --- | --- | --- |
+| Invalid or unknown field | `["Departure date must be a valid date in the format yyyy-mm-dd"]`, `["property cardNumber should not exist"]` | Fix the request in your code. Faye rejects fields it doesn't recognize. |
+| Trip or product rule | `Departure date must be before return date.` | Show the message to the traveller next to the input they can fix. |
+| Unknown group hash | `No quotes found for the given group hash` | Create a new quote. |
+| Faye couldn't price the quote | `An error happened when creating the multi-quote`, `An error happened when recalculating the quote` | Retry with exponential backoff. Faye's pricing service didn't answer, for example after a timeout. |
+
+For payment errors, see [Purchase errors](#purchase-errors).
+
+## Handle each error
+
+| Code | Retry? | What to do |
+| --- | --- | --- |
+| `400` | Only after you fix the request, except when Faye couldn't price the quote. | Fix the request or let the traveller correct their input. If trip details or add-ons change, [recalculate the quote](/flights/quote/requote) before purchase. |
+| `403` | No. | Check the token and environment. Alert your team: every request will fail until the token is fixed. |
+| `404` | No. | Check the policy code you sent. |
+| `429` | Yes, after waiting. | Wait for the number of seconds in the `Retry-After` header, then retry. |
+| `500`, timeout, or `400` because Faye couldn't price the quote | Yes. | Retry with exponential backoff. A quote doesn't charge anyone. If quoting still fails, [hide the insurance panel](/get-started/going-live) and let the traveller check out without it. |
+| `500` or timeout on a purchase | Not automatically. | The policy may already be issued. See below. |
+
+## Timeouts and server errors
+
+A purchase that times out, returns `500`, or returns `400` with `An error happened when saving and paying for the quote` may still have succeeded: the card may be charged and the policy issued. Faye doesn't yet detect repeated purchase requests, so a blind retry can charge the traveller twice.
+
+When a purchase fails this way:
+
+1. Don't charge the traveller again.
+2. Tell the traveller that their cover is being confirmed.
+3. Log the quote hash and contact [support@withfaye.com](mailto:support@withfaye.com). Faye confirms whether a policy was issued.
+
+<Warning>
+  Never retry a purchase that timed out, returned `500`, or returned `An error happened when saving and paying for the quote` until you know the first attempt failed. Otherwise the traveller could pay twice.
+</Warning>
+
+## Price changes
+
+A purchase charges the price of the quote you send in `policyCodeHash`. If the traveller changes trip details or add-ons, [recalculate the quote](/flights/quote/requote) and show the new price before purchase.
+
+## Rate limits
+
+Faye limits how many requests each token and each IP address can send in a short time. The limits are generous for normal checkout traffic. If you exceed one, Faye returns `429 Too Many Requests` with a `Retry-After` header that gives the number of seconds to wait.
+
+Avoid hitting limits by caching quotes while the traveller is on the same trip, and by retrying with exponential backoff.
+
+## Log for support
+
+Faye responses don't include a request ID. For every failed call, log:
+
+- The HTTP status and `message`.
+- The quote hash or group hash, so Faye can trace the request.
+- Your own order or booking ID.
+
+Never log card numbers, CVV values, bearer tokens, or raw payment provider responses.
+
+## Travel rules
+
+Faye checks every quote, requote, and purchase against travel rules. When a check fails, the API returns `400` and explains why in `message`. See the [quote validation rules](/flights/quotes#validation-rules) and the [add-on rules](/flights/add-ons#add-on-rules).
+
+## Purchase errors
+
+These errors come from [`POST /v2/purchase`](/flights/purchase/purchase-policy). Payment errors pass on the payment provider's own wording, so you can show them to the traveller.
+
+| Response | Meaning | What to do |
+| --- | --- | --- |
+| `400` with the payment provider's reason | The payment provider declined the charge. | Ask the traveller for another card. Tokenize it before you retry. |
+| `400 An error happened when saving and paying for the quote` | Faye got no answer while charging, for example after a timeout. The purchase may have gone through. | Don't retry. See [Timeouts and server errors](#timeouts-and-server-errors). |
+| `400 property ... should not exist` | The request has a field Faye doesn't accept. | Remove the field. |
+| `500 Internal server error` | Something went wrong while processing. The payment may have gone through. | Don't retry. See [Timeouts and server errors](#timeouts-and-server-errors). |
+
+For policy update and cancellation errors, see [Quote policy update](/flights/amendment/quote-policy-update), [Update policy](/flights/amendment/update-policy), and [Cancel policy](/flights/amendment/cancel-policy).

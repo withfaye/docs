@@ -8,7 +8,7 @@ Some partners sell Faye through licensed travel advisors. When your integration 
 
 ## Create or update an advisor
 
-Call [`POST /v1/advisor`](/api-reference/advisor/create-or-update-an-advisor) to create or update an advisor under your partner account.
+Call [`POST /v1/advisor`](/flights/advisor/create-or-update-an-advisor) to create or update an advisor under your partner account.
 
 ```json
 {
@@ -53,14 +53,14 @@ Pass the same `advisorId` when the advisor starts a quote or purchase.
 ```json
 {
   "advisorId": "advisor_12345",
-  "departureDate": "2026-08-15",
-  "returnDate": "2026-08-22"
+  "departureDate": "2027-08-15",
+  "returnDate": "2027-08-22"
 }
 ```
 
 ## Delete an advisor
 
-Call [`DELETE /v1/advisor`](/api-reference/advisor/delete-an-advisor) when the advisor should no longer sell under your partner account.
+Call [`DELETE /v1/advisor`](/flights/advisor/delete-an-advisor) when the advisor should no longer sell under your partner account.
 
 ```json
 {
@@ -84,4 +84,4 @@ The response returns the advisor ID and status.
 | --- | --- |
 | `400` | Required fields are missing or invalid. Check first name, last name, email, and training date. |
 | `404` | The advisor was not found for deletion. |
-| `401` | The bearer token is missing or invalid. |
+| `403` | The bearer token is missing or invalid. |

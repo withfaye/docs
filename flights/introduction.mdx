@@ -1,0 +1,61 @@
+---
+title: "Introduction"
+description: "The two core calls, base URLs, and how to try every endpoint from the docs."
+icon: "book-open"
+---
+
+Every endpoint is served from two environments, each with its own token. Build and test in sandbox, then switch the base URL and token to go live.
+
+## Quote and purchase
+
+Selling protection takes two calls. Quote the trip, let the traveller pick a quote, then purchase it with a payment token.
+
+<div className="fy-block fy-tiles fy-tiles-2">
+  <a className="fy-tile" href="/flights/quote/get-quote">
+    <span className="fy-tile-head"><span className="fy-num">1</span><span className="fy-tile-title">Get quote</span></span>
+    <span className="fy-tile-call">`POST /v2/quote/multi`</span>
+    <span className="fy-tile-text">Quote every product available for the trip and travellers. Each quote has a price and a quote hash.</span>
+  </a>
+  <a className="fy-tile" href="/flights/purchase/purchase-policy">
+    <span className="fy-tile-head"><span className="fy-num">2</span><span className="fy-tile-title">Purchase policy</span></span>
+    <span className="fy-tile-call">`POST /v2/purchase`</span>
+    <span className="fy-tile-text">Send the selected quote hash and a payment token. Faye charges the card and issues the policy.</span>
+  </a>
+</div>
+
+For the full flow, see the [Quotes](/flights/quotes) and [Policies](/flights/policies) guides.
+
+## Environments
+
+<div className="fy-block fy-envs">
+  <div className="fy-env fy-env-sandbox">
+    <p className="fy-env-label"><Icon icon="flask-conical" size={14} />Sandbox</p>
+    <p className="fy-env-url">`https://partnerapi.fayehq.com`</p>
+    <p className="fy-env-note">Build and test. Use your payment provider's test cards.</p>
+  </div>
+  <div className="fy-env fy-env-production">
+    <p className="fy-env-label"><Icon icon="globe" size={14} />Production</p>
+    <p className="fy-env-url">`https://partnerapi.withfaye.com`</p>
+    <p className="fy-env-note">Live travellers and real policies.</p>
+  </div>
+</div>
+
+## Start making requests
+
+<div className="fy-block fy-tiles">
+  <a className="fy-tile" href="/flights/authentication">
+    <span className="fy-tile-icon"><Icon icon="lock" size={18} /></span>
+    <span className="fy-tile-title">Authenticate</span>
+    <span className="fy-tile-text">Send `Authorization: Bearer <token>` with every request, from your backend only.</span>
+  </a>
+  <div className="fy-tile">
+    <span className="fy-tile-icon"><Icon icon="play" size={18} /></span>
+    <span className="fy-tile-title">Try it</span>
+    <span className="fy-tile-text">Every endpoint page has a **Try it** button that sends a real request to sandbox. Paste only your sandbox token's value.</span>
+  </div>
+  <a className="fy-tile" href="/flights/errors">
+    <span className="fy-tile-icon"><Icon icon="triangle-alert" size={18} /></span>
+    <span className="fy-tile-title">Handle errors</span>
+    <span className="fy-tile-text">Failed requests return a standard error object. See how to handle each status code.</span>
+  </a>
+</div>

@@ -1,0 +1,372 @@
+---
+title: "Add-ons"
+description: "Extend a quote's coverage with optional add-ons, such as trip cancellation and rental car cover."
+icon: "circle-plus"
+---
+
+Add-ons extend a product's base coverage. Each quote lists the add-ons available for the traveller and trip, with their prices. To add one, [requote](/flights/quote/requote) with the add-on selected, then purchase the new quote.
+
+## Add-ons in the quote response
+
+Each quote returns its add-ons in `quotes[].quote.coverageOptions`, with one object per add-on:
+
+| Field | Description |
+| --- | --- |
+| `available` | Whether the traveller can add it to this quote. |
+| `selected` | Whether it's selected and included in `currentPrice`. |
+| `price` | The add-on's price. |
+| `pricePerCarPerDay` | Rental car only: the price per car per day. |
+
+## Add-on types
+
+| Add-on | Coverage |
+| --- | --- |
+| `trcOption` | Trip cancellation coverage. Recommended when the trip starts more than 72 hours after purchase. |
+| `cfarOption` | Cancel For Any Reason coverage. |
+| `cfwrOption` | Cancel For Work Reason coverage. |
+| `adventureOption` | Adventure and extreme sports coverage when available. |
+| `petOption` | Pet coverage when available. |
+| `vacationRentalOption` | Vacation rental property damage coverage when available. |
+| `carRentalOption` | Rental car coverage. |
+| `medicalUpgrade` | Medical coverage upgrade when available. |
+
+Some add-ons need extra details or have conditions. See [Select add-ons](#select-add-ons) and [Add-on rules](#add-on-rules).
+
+## Select add-ons
+
+1. Call [Requote](/flights/quote/requote) with the quote's `quoteHash` and a `coverageOptions` object. Set `selected: true` for each add-on the traveller wants, and `selected: false` to remove one.
+2. Send the extra details some add-ons need:
+   - `cfarOption` and `cfwrOption`: `initialDepositDate`, the date of the traveller's first payment for the trip.
+   - `carRentalOption`: `carDatesDto`, with a `startDate`, `endDate`, and optional `noOfCars` for each rental.
+3. Show the traveller the new `currentPrice` and add-on prices from the response.
+4. Purchase with the `quoteHash` from the requote response.
+
+Some add-ons change the price of others, so requote each time the traveller adds or removes one. Send add-ons in `coverageOptions`: Requote rejects the older `addons` property.
+
+## Add-on rules
+
+When you select an add-on, Faye checks these rules. When one fails, the API returns `400` and explains why in `message`.
+
+| Add-on | Rule | `message` |
+| --- | --- | --- |
+| Trip cancellation (`trcOption`) | Departure is at least 2 days away. | `You cant select trip cancellation coverage if the departure date is less than 2 days from today.` |
+| Trip cancellation (`trcOption`) | The trip cost is above 0. | `Trip cancellation (trcOption) cannot be selected when trip cost is 0.` |
+| Cancel For Any Reason (`cfarOption`) | Send `initialDepositDate`. It can't be in the future. | `Initial deposit date is required for CFAR coverage.`, `Initial deposit date cant be in the future.` |
+| Cancel For Any Reason (`cfarOption`) | The trip cost is above 0. | `Cancel for any reason (cfarOption) cannot be selected when trip cost is 0.` |
+| Cancel For Any Reason (`cfarOption`) | Needs trip cancellation, and the trip must start at least 3 days from today. The deposit window depends on the product. | `If cfarOption are selected, then trip cancellation (trcOption) must be selected as well.` For the start date and deposit window, the product rule's own reason. |
+| Cancel For Work Reason (`cfwrOption`) | Send `initialDepositDate`, within the last 14 days. It can't be in the future. | `Initial deposit date is required for CFWR coverage.`, `Initial deposit date must be at least 14 days before departure date.`, `Initial deposit date cant be in the future.` |
+| Cancel For Work Reason (`cfwrOption`) | Departure is at least 7 days away. | `You cant select CFWR coverage if the departure date is less than 7 days from today.` |
+| Cancel For Work Reason (`cfwrOption`) | The trip cost is above 0. | `Cancel for work reason (cfwrOption) cannot be selected when trip cost is 0.` |
+| Cancel For Work Reason (`cfwrOption`) | Needs trip cancellation. | `If cfwrOption are selected, then trip cancellation (trcOption) must be selected as well.` The message lists every selected add-on that needs it, such as `cfarOption, cfwrOption`. |
+| Rental car (`carRentalOption`) | Every driver is at least 16. | `Driver must be at least 16 years old.` |
+| Rental car (`carRentalOption`) | Rental dates fall within the trip dates. | `Car rental date must be within the trip dates.` |
+| Rental car (`carRentalOption`) | There are no more cars than travellers. | `Number of cars must be less or equal to the number of travellers.` |
+| Any add-on | The product and state offer the add-on for this trip. | `<add-on> coverage is not available for this request details`, such as `cfarOption coverage is not available for this request details` |
+
+## Availability by state
+
+Add-ons vary by product, state, and partner configuration. Check add-on availability in the quote response rather than hardcoding it. These examples show how add-ons vary by state:
+
+| Add-on | MO | NY | HI | WA | CA | PA |
+| --- | --- | --- | --- | --- | --- | --- |
+| CFAR | Yes | No | Yes | No | Yes | Yes |
+| Rental car add-on | Yes | Yes | No | Yes, up to $35K | Yes | Yes |
+| Pet add-on | No | Yes | Yes | No | Included in base plan | No |
+| Adventure and extreme sports | Yes | Yes | No | Yes | Yes | Yes |
+| Rental property damage liability | No | No | Yes | No | Yes | Yes |
+
+<Panel>
+
+<p className="fy-code-label">Select add-ons</p>
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "https://partnerapi.fayehq.com/v2/quote/recalculate" \
+  -H "Authorization: Bearer $FAYE_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "quoteHash": "abc123def456",
+    "tripCost": 7500,
+    "coverageOptions": {
+      "trcOption": {
+        "selected": true
+      },
+      "cfarOption": {
+        "selected": true,
+        "initialDepositDate": "2026-12-15"
+      }
+    }
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch("https://partnerapi.fayehq.com/v2/quote/recalculate", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.FAYE_API_TOKEN}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    "quoteHash": "abc123def456",
+    "tripCost": 7500,
+    "coverageOptions": {
+      "trcOption": {
+        "selected": true
+      },
+      "cfarOption": {
+        "selected": true,
+        "initialDepositDate": "2026-12-15"
+      }
+    }
+  }),
+});
+
+const data = await response.json();
+```
+
+```javascript Node.js
+import axios from "axios";
+
+const response = await axios.post(
+  "https://partnerapi.fayehq.com/v2/quote/recalculate",
+  {
+    "quoteHash": "abc123def456",
+    "tripCost": 7500,
+    "coverageOptions": {
+      "trcOption": {
+        "selected": true
+      },
+      "cfarOption": {
+        "selected": true,
+        "initialDepositDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    headers: {
+      Authorization: `Bearer ${process.env.FAYE_API_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+  },
+);
+
+console.log(response.data);
+```
+
+```python Python
+import os
+
+import requests
+
+response = requests.post(
+    "https://partnerapi.fayehq.com/v2/quote/recalculate",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAYE_API_TOKEN']}",
+        "Content-Type": "application/json",
+    },
+    json={
+        "quoteHash": "abc123def456",
+        "tripCost": 7500,
+        "coverageOptions": {
+            "trcOption": {
+                "selected": True,
+            },
+            "cfarOption": {
+                "selected": True,
+                "initialDepositDate": "2026-12-15",
+            },
+        },
+    },
+    timeout=30,
+)
+
+data = response.json()
+```
+
+```ruby Ruby
+require "json"
+require "net/http"
+
+uri = URI("https://partnerapi.fayehq.com/v2/quote/recalculate")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer #{ENV.fetch("FAYE_API_TOKEN")}"
+request["Content-Type"] = "application/json"
+request.body = JSON.generate({
+  "quoteHash" => "abc123def456",
+  "tripCost" => 7500,
+  "coverageOptions" => {
+    "trcOption" => {
+      "selected" => true,
+    },
+    "cfarOption" => {
+      "selected" => true,
+      "initialDepositDate" => "2026-12-15",
+    },
+  },
+})
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) do |http|
+  http.request(request)
+end
+
+data = JSON.parse(response.body)
+```
+
+```php PHP
+<?php
+
+require 'vendor/autoload.php';
+
+$client = new GuzzleHttp\Client();
+
+$response = $client->request('POST', 'https://partnerapi.fayehq.com/v2/quote/recalculate', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAYE_API_TOKEN'),
+        'Content-Type' => 'application/json',
+    ],
+    'json' => [
+        'quoteHash' => 'abc123def456',
+        'tripCost' => 7500,
+        'coverageOptions' => [
+            'trcOption' => [
+                'selected' => true,
+            ],
+            'cfarOption' => [
+                'selected' => true,
+                'initialDepositDate' => '2026-12-15',
+            ],
+        ],
+    ],
+    'http_errors' => false,
+]);
+
+$data = json_decode((string) $response->getBody(), true);
+```
+
+```java Java
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+String body = """
+    {
+      "quoteHash": "abc123def456",
+      "tripCost": 7500,
+      "coverageOptions": {
+        "trcOption": {
+          "selected": true
+        },
+        "cfarOption": {
+          "selected": true,
+          "initialDepositDate": "2026-12-15"
+        }
+      }
+    }
+    """;
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://partnerapi.fayehq.com/v2/quote/recalculate"))
+    .header("Authorization", "Bearer " + System.getenv("FAYE_API_TOKEN"))
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(body))
+    .build();
+
+HttpResponse<String> response = HttpClient.newHttpClient()
+    .send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```go Go
+package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+)
+
+func main() {
+	body := strings.NewReader(`{
+	  "quoteHash": "abc123def456",
+	  "tripCost": 7500,
+	  "coverageOptions": {
+	    "trcOption": {
+	      "selected": true
+	    },
+	    "cfarOption": {
+	      "selected": true,
+	      "initialDepositDate": "2026-12-15"
+	    }
+	  }
+	}`)
+
+	req, _ := http.NewRequest("POST", "https://partnerapi.fayehq.com/v2/quote/recalculate", body)
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("FAYE_API_TOKEN"))
+	req.Header.Set("Content-Type", "application/json")
+
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+
+	data, _ := io.ReadAll(res.Body)
+	fmt.Println(res.StatusCode, string(data))
+}
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```json 201 Created
+{
+  "groupHash": "group123def456",
+  "quotes": [
+    {
+      "product": "PR-STANDARD-01",
+      "productName": "Faye Travel Protection",
+      "quote": {
+        "currentPrice": 512.8,
+        "quoteHash": "abc123def456",
+        "coverageOptions": {
+          "trcOption": {
+            "available": true,
+            "selected": true,
+            "price": 158.97
+          },
+          "cfarOption": {
+            "available": true,
+            "selected": true,
+            "price": 98.6
+          }
+        },
+        "policyExampleUrl": "https://example.com/sample-policy.pdf"
+      }
+    }
+  ]
+}
+```
+
+```json 400 Rule
+{
+  "message": "Initial deposit date is required for CFAR coverage.",
+  "error": "Bad Request",
+  "statusCode": 400
+}
+```
+
+```json 403 Forbidden
+{
+  "message": "Forbidden resource",
+  "error": "Forbidden",
+  "statusCode": 403
+}
+```
+
+</CodeGroup>
+
+</Panel>

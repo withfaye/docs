@@ -1,0 +1,1427 @@
+/* Layout modeled on two-column API references: prose on the left, code on the right. */
+
+/* Right rail: show code examples only, never the "On this page" table of contents. A page that
+   wants the table of contents opts in with <div className="fy-show-toc" /> (the quotes guide does). */
+#content-container:not(:has(.fy-show-toc)) > #content-side-layout:has([data-layout-item="toc"]) {
+  display: none !important;
+}
+
+.fy-show-toc {
+  display: none;
+}
+
+/* Pages without code examples use the freed space for a wider reading column. */
+#content-container:not(:has(.fy-show-toc)):has(> #content-side-layout [data-layout-item="toc"]) > #content-area {
+  width: 100%;
+  max-width: 48rem;
+}
+
+/* Collapsible left sidebar (toggled by sidebar-toggle.js). */
+html[data-faye-sidebar="collapsed"] {
+  --sidebar-width: 0px;
+}
+
+html[data-faye-sidebar="collapsed"] #sidebar {
+  display: none !important;
+}
+
+#faye-sidebar-toggle {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  #faye-sidebar-toggle {
+    /* Sits on the sidebar's right edge, level with the search field. */
+    position: fixed;
+    top: 4.75rem;
+    left: calc(var(--sidebar-width, 19rem) - 0.875rem);
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(0 0 0 / 0.08);
+    background: rgb(255 255 255 / 0.9);
+    color: #561dcf;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  html[data-faye-sidebar="collapsed"] #faye-sidebar-toggle {
+    left: 0.75rem;
+  }
+
+  #faye-sidebar-toggle svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  #faye-sidebar-toggle:hover {
+    background: #f1ecff;
+    border-color: #561dcf;
+  }
+
+  #faye-sidebar-toggle:focus-visible {
+    outline: 2px solid #561dcf;
+    outline-offset: 2px;
+  }
+
+  html.dark #faye-sidebar-toggle {
+    border-color: rgb(255 255 255 / 0.14);
+    background: rgb(20 16 32 / 0.9);
+    color: #c0b0ff;
+  }
+
+  html.dark #faye-sidebar-toggle:hover {
+    background: rgb(86 29 207 / 0.25);
+    border-color: #c0b0ff;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Faye-style guide components (Get started pages).                    */
+/* Used through plain HTML in MDX with the fy-* classes below.          */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --fy-plum: #2a0d3a;
+  --fy-plum-deep: #36103f;
+  --fy-purple: #561dcf;
+  --fy-purple-soft: #7c4ddb;
+  --fy-lavender: #f1ecfb;
+  --fy-lavender-strong: #ded2f7;
+  --fy-peach: #fdf0e8;
+  --fy-peach-strong: #fbd6a8;
+  --fy-sky: #e2ecfd;
+  --fy-card: #ffffff;
+  --fy-line: rgba(42, 13, 58, 0.08);
+  --fy-muted: #6f5f80;
+}
+
+html.dark {
+  --fy-plum: #efe9f8;
+  --fy-plum-deep: #2a1840;
+  --fy-purple: #c0b0ff;
+  --fy-purple-soft: #b9a2ff;
+  --fy-lavender: rgba(192, 176, 255, 0.07);
+  --fy-lavender-strong: rgba(192, 176, 255, 0.2);
+  --fy-peach: rgba(251, 214, 168, 0.07);
+  --fy-peach-strong: rgba(251, 214, 168, 0.22);
+  --fy-sky: rgba(147, 197, 253, 0.16);
+  --fy-card: rgba(255, 255, 255, 0.04);
+  --fy-line: rgba(255, 255, 255, 0.08);
+  --fy-muted: #a99bbd;
+}
+
+/* Get started guides: same space on both sides of the body, and a smaller body text size. */
+@media (min-width: 1024px) {
+  #content-container:has(.fy-block) {
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
+}
+
+#content-area:has(.fy-block) .mdx-content {
+  font-size: 0.875rem;
+}
+
+.fy-block p:not([class]),
+.fy-block li {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+/* Mintlify components on the same pages, scaled to match. */
+#content-area:has(.fy-block) .mdx-content h2:not([data-component-part]) {
+  font-size: 1.2rem !important;
+}
+
+#content-area:has(.fy-block) [data-component-part="accordion-title"],
+#content-area:has(.fy-block) [data-component-part="card-title"] {
+  font-size: 0.875rem !important;
+}
+
+#content-area:has(.fy-block) [data-component-part="accordion-content"],
+#content-area:has(.fy-block) [data-component-part="card-content"],
+#content-area:has(.fy-block) [data-component-part="callout-content"],
+#content-area:has(.fy-block) .mdx-content table {
+  font-size: 0.8125rem !important;
+}
+
+#content-area:has(.fy-block) [data-component-part="card-content-container"] {
+  padding: 0.9rem 1.1rem !important;
+}
+
+#content-area:has(.fy-block) [data-component-part="card-icon"],
+#content-area:has(.fy-block) [data-component-part="card-icon"] svg {
+  width: 1.1rem !important;
+  height: 1.1rem !important;
+}
+
+/* Wider reading column on pages that use Faye guide components. */
+#content-container:has(> #content-side-layout [data-layout-item="toc"]) > #content-area:has(.fy-block),
+#content-area:has(.fy-block) {
+  width: 100%;
+  max-width: 72rem;
+}
+
+.fy-block {
+  margin: 1.75rem 0;
+  color: var(--fy-plum);
+}
+
+.fy-block p,
+.fy-block li {
+  color: var(--fy-plum);
+}
+
+/* Hero */
+.fy-hero {
+  padding: 1.4rem 1.6rem;
+  border-radius: 1.25rem;
+  background: var(--fy-lavender);
+}
+
+.fy-eyebrow {
+  display: inline-block;
+  margin: 0 0 0.75rem !important;
+  padding: 0.2rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--fy-lavender-strong);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.fy-hero-title {
+  margin: 0 !important;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.fy-hero-sub {
+  margin: 0.3rem 0 0.75rem !important;
+  color: var(--fy-muted) !important;
+  font-size: 0.875rem;
+}
+
+/* Hero: what the partner does next to what Faye handles. */
+.fy-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.fy-side {
+  padding: 0.85rem 1rem 1rem;
+  border-radius: 0.85rem;
+}
+
+.fy-side-you {
+  background: var(--fy-sky);
+  box-shadow: inset 0 0 0 1px #c3d6f7;
+}
+
+html.dark .fy-side-you {
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.3);
+}
+
+.fy-side-faye {
+  background: var(--fy-card);
+  box-shadow: inset 0 0 0 1px var(--fy-lavender-strong);
+}
+
+.fy-side-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.6rem !important;
+  font-size: 0.875rem !important;
+  font-weight: 700;
+}
+
+.fy-side-title svg {
+  background-color: var(--fy-purple) !important;
+}
+
+.fy-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fy-side-you .fy-chip {
+  background: var(--fy-card);
+}
+
+.fy-side-faye .fy-chip {
+  background: var(--fy-lavender);
+}
+
+.fy-chip svg {
+  flex: none;
+  background-color: var(--fy-purple-soft) !important;
+}
+
+@media (max-width: 700px) {
+  .fy-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fy-link-button,
+.fy-hero a.fy-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.75rem;
+  border: 0 !important;
+  background: var(--fy-purple);
+  color: #ffffff !important;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+
+/* Overview hero: space between the You and Faye cards and the button below them. */
+.fy-hero .fy-sides + a.fy-link-button {
+  margin-top: 1rem;
+}
+
+html.dark .fy-link-button {
+  color: #1a1424 !important;
+}
+
+/* Three-call cards */
+.fy-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.fy-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--fy-lavender);
+}
+
+.fy-step-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.1rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.fy-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.45rem;
+  background: var(--fy-lavender-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.fy-endpoint {
+  align-self: flex-start;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--fy-card);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fy-plum) !important;
+  text-decoration: none !important;
+  border: 0 !important;
+}
+
+.fy-when {
+  margin: 0.35rem 0 0.2rem !important;
+  padding: 0.1rem 0 0.1rem 0.7rem;
+  border-left: 3px solid var(--fy-purple-soft);
+  color: var(--fy-plum) !important;
+  font-size: 0.875rem !important;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fy-when-label {
+  color: var(--fy-purple);
+}
+
+.fy-where-provider .fy-when {
+  border-left-color: #e8a96a;
+}
+
+/* The three call cards share rows (head, endpoint, when, you send, you get), so matching rows line up
+   across cards. Browsers without subgrid fall back to the flex layout above. */
+@supports (grid-template-rows: subgrid) {
+  .fy-steps {
+    grid-template-rows: repeat(5, auto);
+    row-gap: 0.75rem;
+  }
+
+  .fy-step {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 0.45rem;
+  }
+
+  .fy-step > .fy-endpoint {
+    justify-self: start;
+  }
+
+  .fy-io {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+
+/* What you send and get, in one panel. */
+.fy-io {
+  border-radius: 0.75rem;
+  background: var(--fy-card);
+}
+
+.fy-io-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.6rem 0.8rem;
+}
+
+.fy-io-row + .fy-io-row {
+  border-top: 1px solid var(--fy-line);
+}
+
+.fy-io .fy-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.65rem;
+}
+
+.fy-io .fy-value {
+  line-height: 1.45;
+}
+
+.fy-row {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--fy-card);
+}
+
+.fy-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--fy-muted);
+}
+
+.fy-value {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Diagram */
+.fy-diagram {
+  padding: 1.1rem;
+  border-radius: 1.25rem;
+  border: 1px solid var(--fy-line);
+  overflow-x: auto;
+}
+
+.fy-diagram .fy-light,
+.fy-diagram .fy-dark {
+  display: block;
+}
+
+.fy-diagram img {
+  display: block;
+  width: 100%;
+  min-width: 820px;
+  height: auto;
+  margin: 0 !important;
+}
+
+/* One image per case: animated by default, static when the reader prefers reduced motion,
+   stacked (flow-*-mobile.svg) on narrow screens so it doesn't scroll sideways.
+   Mintlify wraps images in spans, so <picture><source> can't do this. */
+.fy-diagram img.fy-still,
+.fy-diagram img.fy-narrow {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fy-diagram img.fy-anim { display: none; }
+  .fy-diagram img.fy-still { display: block; }
+}
+
+@media (max-width: 767px) {
+  .fy-diagram img.fy-anim,
+  .fy-diagram img.fy-still { display: none; }
+  .fy-diagram img.fy-narrow {
+    display: block;
+    min-width: 0;
+    max-width: 420px;
+    margin: 0 auto !important;
+  }
+}
+
+html.dark .fy-diagram .fy-light,
+html:not(.dark) .fy-diagram .fy-dark {
+  display: none;
+}
+
+/* Two panels: who does what */
+.fy-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.fy-panel {
+  padding: 1.1rem 1.3rem;
+  border-radius: 1rem;
+}
+
+.fy-panel-peach {
+  background: var(--fy-peach);
+}
+
+.fy-panel-sky {
+  background: var(--fy-sky);
+}
+
+.fy-panel-lavender {
+  background: var(--fy-lavender);
+}
+
+.fy-panel-title {
+  margin: 0 0 0.5rem !important;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+/* Check lists */
+.fy-checks {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+.fy-checks li {
+  position: relative;
+  margin: 0.4rem 0 !important;
+  padding-left: 1.7rem !important;
+  list-style: none !important;
+}
+
+.fy-checks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%232a0d3a'/%3E%3Cpath d='m6 10.2 2.6 2.6L14 7.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+html.dark .fy-checks li::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%23c0b0ff'/%3E%3Cpath d='m6 10.2 2.6 2.6L14 7.4' fill='none' stroke='%231a1424' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.fy-checks-light li::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10.5 4 4L16 6' fill='none' stroke='%237c4ddb' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html.dark .fy-checks-light li::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10.5 4 4L16 6' fill='none' stroke='%23b9a2ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Checklist items as checkboxes, on Going live and in guide checklists (fy-collapse.js adds role="checkbox"). */
+.fy-golive .fy-checks li[role="checkbox"],
+.fy-checklist li[role="checkbox"] {
+  cursor: pointer;
+  border-radius: 0.4rem;
+}
+
+.fy-golive .fy-checks li[role="checkbox"]:focus-visible,
+.fy-checklist li[role="checkbox"]:focus-visible {
+  outline: 2px solid var(--fy-purple);
+  outline-offset: 3px;
+}
+
+.fy-golive .fy-checks li[role="checkbox"]::before,
+.fy-checklist li[role="checkbox"]::before {
+  top: 0.22rem;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid var(--fy-purple-soft);
+  border-radius: 0.3rem;
+  background: var(--fy-card) !important;
+  box-sizing: border-box;
+}
+
+.fy-golive .fy-checks li[aria-checked="true"]::before,
+.fy-checklist li[aria-checked="true"]::before {
+  border-color: var(--fy-purple);
+  background: var(--fy-purple) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10.5 3.5 3.5L15 7' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 85% no-repeat !important;
+}
+
+html.dark .fy-golive .fy-checks li[aria-checked="true"]::before,
+html.dark .fy-checklist li[aria-checked="true"]::before {
+  background: var(--fy-purple) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10.5 3.5 3.5L15 7' fill='none' stroke='%231a1424' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 85% no-repeat !important;
+}
+
+.fy-golive .fy-checks li[aria-checked="true"],
+.fy-checklist li[aria-checked="true"] {
+  color: var(--fy-muted);
+}
+
+.fy-card-progress {
+  color: var(--fy-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fy-card.fy-done .fy-card-progress {
+  color: var(--fy-purple);
+}
+
+/* Going-live checklist */
+.fy-golive {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 1.25rem;
+  background: var(--fy-lavender);
+}
+
+.fy-card {
+  padding: 0.85rem 1.1rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--fy-card);
+}
+
+html:not(.dark) .fy-card {
+  background: #fffdfb;
+}
+
+.fy-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+}
+
+.fy-card-num {
+  min-width: 1.4rem;
+  color: var(--fy-purple);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fy-card-title {
+  flex: 1;
+  margin: 0 !important;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.fy-card .fy-checks {
+  margin-left: 2.3rem !important;
+}
+
+/* Owner tags */
+.fy-owner {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fy-owner-you {
+  background: var(--fy-sky);
+}
+
+.fy-owner-faye {
+  background: var(--fy-lavender-strong);
+}
+
+.fy-owner-together {
+  background: var(--fy-peach-strong);
+}
+
+.fy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Call to action */
+.fy-cta {
+  padding: 1.4rem 1.6rem;
+  border-radius: 1rem;
+  background: var(--fy-plum-deep);
+}
+
+.fy-cta p {
+  color: #f4eefb !important;
+}
+
+.fy-cta-title {
+  margin: 0 0 0.4rem !important;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #ffffff !important;
+}
+
+.fy-cta a.fy-cta-button {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: 0.65rem;
+  font-size: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  background: #ffffff;
+  color: var(--fy-plum-deep) !important;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+
+html.dark .fy-cta a.fy-cta-button {
+  color: #36103f !important;
+}
+
+.fy-footnote {
+  text-align: center;
+  color: var(--fy-muted);
+}
+
+/* Small screens */
+@media (max-width: 900px) {
+  .fy-steps,
+  .fy-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fy-card-head {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .fy-card .fy-checks {
+    margin-left: 0 !important;
+  }
+}
+
+/* Accordions: align the body with the title text and give it room. */
+details.accordion > summary[data-component-part="accordion-button"] {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+details.accordion[open] > summary[data-component-part="accordion-button"] {
+  background: var(--fy-lavender);
+}
+
+details.accordion > [data-component-part="accordion-content"] {
+  padding: 1rem 1.5rem 1.25rem 4.75rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+details.accordion > [data-component-part="accordion-content"] > [data-as="p"],
+details.accordion > [data-component-part="accordion-content"] > p {
+  display: block;
+  margin: 0 0 0.85rem;
+}
+
+details.accordion > [data-component-part="accordion-content"] > :last-child {
+  margin-bottom: 0;
+}
+
+details.accordion > [data-component-part="accordion-content"] code {
+  font-size: 0.85em;
+}
+
+@media (max-width: 640px) {
+  details.accordion > [data-component-part="accordion-content"] {
+    padding-left: 1.25rem;
+  }
+}
+
+/* Labels between code groups in the right-hand panel. */
+.fy-code-label {
+  margin: 1.25rem 0 0.5rem !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--fy-muted);
+}
+
+.fy-code-label:first-child {
+  margin-top: 0 !important;
+}
+
+/* Endpoint pages: hide the "Authorizations" section. Authentication is covered on its own page,
+   and the request samples already show the Authorization header. */
+.api-section:has(#authorization-authorization) {
+  display: none;
+}
+
+.fy-endpoint-muted {
+  font-family: inherit !important;
+  color: var(--fy-muted) !important;
+}
+
+/* How it works: the card tokenization step, in the payment provider's color (peach, as in the diagram). */
+.fy-where-provider { --where-bg: var(--fy-peach); --where-border: transparent; }
+
+.fy-step[class*="fy-where-"] {
+  background: var(--where-bg);
+  box-shadow: inset 0 0 0 1px var(--where-border);
+}
+
+/* Going live: steps are collapsible. fy-collapse.js closes them on load and adds the toggle. */
+.fy-card.fy-ready > .fy-card-head {
+  align-items: center;
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+
+.fy-card.fy-ready > .fy-card-head:focus-visible {
+  outline: 2px solid var(--fy-purple);
+  outline-offset: 4px;
+}
+
+.fy-card.fy-ready > .fy-card-head::after {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--fy-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.15s ease;
+}
+
+.fy-card.fy-ready.fy-open > .fy-card-head::after {
+  transform: rotate(180deg);
+}
+
+.fy-card.fy-ready:not(.fy-open) {
+  padding-bottom: 0.85rem;
+}
+
+.fy-card.fy-ready:not(.fy-open) > .fy-checks {
+  display: none;
+}
+
+.fy-card.fy-ready > .fy-checks {
+  margin-top: 0.5rem !important;
+}
+
+.fy-step.fy-where-provider .fy-num {
+  background: var(--fy-peach-strong);
+}
+
+/* How it works: only the two Faye API calls are numbered; card tokenization isn't. */
+.fy-num.fy-num-none {
+  visibility: hidden;
+}
+
+/* How it works accordions: one sentence per line, so keep the lines close together. */
+#content-area:has(.fy-block) [data-component-part="accordion-content"] p {
+  margin: 0.35rem 0 !important;
+}
+
+/* Parameter and response fields: tighter spacing, so short fields read as a compact list instead of
+   large separate blocks. Endpoint pages render .primitive-param-field/.object-param-field; ParamField
+   and ResponseField in guides render .field. */
+.field {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+}
+
+.field [data-component-part="field-content"] {
+  margin-top: 0.35rem !important;
+}
+
+.field [data-component-part="field-content"] p,
+.field [data-component-part="field-content"] [data-as="p"] {
+  margin-top: 0.25rem !important;
+  margin-bottom: 0.25rem !important;
+  line-height: 1.5;
+}
+
+.primitive-param-field > .py-6,
+.object-param-field > .py-6 {
+  padding-top: 0.8rem !important;
+  padding-bottom: 0.8rem !important;
+}
+
+.param-head + .mt-4 {
+  margin-top: 0.3rem !important;
+}
+
+.param-head + .mt-4 p {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  line-height: 1.5;
+}
+
+.param-head + .mt-4 > .mt-6,
+.param-head + .mt-4 > .space-y-4 + * {
+  margin-top: 0.4rem !important;
+}
+
+.param-head ~ .expandable,
+.param-head + .mt-4 .expandable {
+  margin-top: 0.6rem !important;
+}
+
+/* Fields in every endpoint section (headers, parameters, bodies): the example sits on the description's line. Other rows (ranges, options)
+   follow on their own lines. fy-endpoint.js marks the example and available-options rows with data-fy-inline. */
+.api-section[data-fy-section] .param-head + .mt-4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  row-gap: 0.4rem;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > * {
+  flex: 1 1 100%;
+  order: 2;
+  margin-top: 0 !important;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child:not([data-fy-inline="true"]) {
+  flex: 0 1 auto;
+  order: 0;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > [data-fy-inline="true"] {
+  flex: 0 1 auto;
+  order: 1;
+  align-items: baseline;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > [data-fy-inline="true"] p {
+  margin: 0 !important;
+}
+
+/* Usual case, the example right after the description: flow it inline, so it follows the description's
+   last word even when the description wraps. The flex layout above only handles examples placed later. */
+.api-section[data-fy-section] .param-head + .mt-4:has(> :first-child + [data-fy-inline="true"]) {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4:has(> :first-child + [data-fy-inline="true"]) > :first-child,
+.api-section[data-fy-section] .param-head + .mt-4:has(> :first-child + [data-fy-inline="true"]) > :first-child p:last-child {
+  display: inline;
+  line-height: inherit !important;
+}
+
+/* Plain inline text, so a wrapped example starts flush left. The leading space collapses at a line start. */
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child + [data-fy-inline="true"],
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child + [data-fy-inline="true"] > *,
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child + [data-fy-inline="true"] p {
+  display: inline;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child + [data-fy-inline="true"]::before {
+  content: "  ";
+  white-space: normal;
+  word-spacing: 0.3rem;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child + [data-fy-inline="true"] > span:first-child {
+  margin-right: 0.35rem;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child + [data-fy-inline="true"] code {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  /* Long values (UUIDs, dates) wrap inside the pill, so the example still starts on the description's line. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4:has(> :first-child + [data-fy-inline="true"]) > [data-fy-inline="true"] ~ * {
+  display: block;
+  margin-top: 0.4rem !important;
+}
+
+/* Plain objects wrap the description and the "Show child attributes" box together: keep that full width. */
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child:has(.expandable) {
+  flex: 1 1 100% !important;
+}
+
+/* "Available options:" reads "Options:". Mintlify writes the label as bare text, so the row's own text is
+   hidden (font-size 0) and the label drawn instead; the options and their commas keep their size. */
+.api-section[data-fy-section] .param-head + .mt-4 > [data-fy-options="true"] {
+  font-size: 0 !important;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > [data-fy-options="true"] > * {
+  font-size: 0.875rem;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > [data-fy-options="true"]::before {
+  content: " Options:" !important;
+  margin-right: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.api-section[data-fy-section] .param-head + .mt-4 > [data-fy-options="true"] > * + * {
+  margin-left: 0.25rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Endpoint pages: one card per section (endpoint, headers, path and   */
+/* query parameters, request body, response code, response body).      */
+/* fy-endpoint.js sets data-fy-section on each part.                   */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --fy-section-border: rgba(42, 13, 58, 0.12);
+}
+
+html.dark {
+  --fy-section-border: rgba(255, 255, 255, 0.1);
+}
+
+/* Shared card frame. */
+[data-fy-section="endpoint"],
+.api-section[data-fy-section]:not([data-fy-section="response"]),
+.api-section[data-fy-section="response"] > .api-section-heading {
+  border: 1px solid var(--fy-section-border);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.api-section[data-fy-section] {
+  margin: 0 0 1.25rem !important;
+}
+
+/* Section titles: a tinted strip across the top of each card. */
+[data-fy-section="endpoint"]::before,
+.api-section[data-fy-section="response"]::before,
+.api-section[data-fy-section] > .api-section-heading > div:first-child {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.25rem !important;
+  border-bottom: 1px solid var(--fy-section-border) !important;
+  background: var(--fy-lavender);
+  color: var(--fy-plum);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.api-section[data-fy-section] .api-section-heading-title {
+  margin: 0 !important;
+  font-size: 0.875rem !important;
+  font-weight: 650 !important;
+  color: var(--fy-plum) !important;
+}
+
+.api-section[data-fy-section] > .api-section-heading {
+  gap: 0 !important;
+}
+
+/* Renamed titles: Mintlify's text is hidden and the label is drawn instead, so React's nodes stay as rendered. */
+.api-section[data-fy-section="body"] .api-section-heading-title,
+.api-section[data-fy-section="response"] .api-section-heading-title {
+  font-size: 0 !important;
+}
+
+.api-section[data-fy-section="body"] .api-section-heading-title::before {
+  content: "Request body";
+  font-size: 0.875rem;
+}
+
+.api-section[data-fy-section="response"] .api-section-heading-title::before {
+  content: "Response code";
+  font-size: 0.875rem;
+}
+
+.api-section[data-fy-section="path"] .api-section-heading-title,
+.api-section[data-fy-section="query"] .api-section-heading-title {
+  text-transform: lowercase;
+}
+
+.api-section[data-fy-section="path"] .api-section-heading-title::first-letter,
+.api-section[data-fy-section="query"] .api-section-heading-title::first-letter {
+  text-transform: uppercase;
+}
+
+/* Card content: fields and descriptions get the same side padding as the title strip. */
+.api-section[data-fy-section] > .primitive-param-field,
+.api-section[data-fy-section] > .object-param-field,
+.api-section[data-fy-section] .api-section-heading-subtitle {
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.api-section[data-fy-section] .api-section-heading-subtitle {
+  margin: 0 !important;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.api-section[data-fy-section] .api-section-heading-subtitle p {
+  margin: 0 !important;
+}
+
+.api-section[data-fy-section] > :last-child,
+.api-section[data-fy-section] > :last-child .object-param-field:last-child,
+.api-section[data-fy-section] > :last-child .primitive-param-field:last-child {
+  border-bottom: 0 !important;
+}
+
+/* Endpoint: method and URL, with Try it. */
+[data-fy-section="endpoint"] {
+  margin-top: 1.5rem !important;
+  gap: 0 !important;
+}
+
+[data-fy-section="endpoint"]::before {
+  content: "Endpoint";
+}
+
+[data-fy-section="endpoint"] > * {
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0.75rem 1rem !important;
+}
+
+/* Response: two cards. The code card holds the status code menu and its description; the body card
+   holds the fields. The ::before strip opens the body card, between the two. */
+.api-section[data-fy-section="response"] {
+  display: flex;
+  flex-direction: column;
+}
+
+.api-section[data-fy-section="response"] > .api-section-heading {
+  order: -1;
+  margin-bottom: 1.25rem;
+}
+
+.api-section[data-fy-section="response"] > .api-section-heading > div:first-child {
+  border-bottom: 0 !important;
+}
+
+.api-section[data-fy-section="response"] > .api-section-heading:has(.api-section-heading-subtitle) > div:first-child {
+  border-bottom: 1px solid var(--fy-section-border) !important;
+}
+
+.api-section[data-fy-section="response"]:has(> :not(.api-section-heading))::before {
+  content: "Response body";
+  border: 1px solid var(--fy-section-border);
+  border-radius: 1rem 1rem 0 0;
+}
+
+.api-section[data-fy-section="response"] > :not(.api-section-heading) {
+  border-left: 1px solid var(--fy-section-border);
+  border-right: 1px solid var(--fy-section-border);
+}
+
+.api-section[data-fy-section="response"] > :last-child {
+  border-bottom: 1px solid var(--fy-section-border) !important;
+  border-radius: 0 0 1rem 1rem;
+}
+
+/* The status code menu reads as a control: a bordered pill. */
+.api-section[data-fy-section="response"] .api-section-heading button[aria-haspopup="menu"]:not([disabled]) {
+  border: 1px solid var(--fy-section-border);
+  background: var(--fy-card);
+  font-weight: 600;
+}
+
+/* Child attributes: show the field's own name only, without the gray parent path (such as
+   "travellers."). The card and the "Show child attributes" toggle already say which object it belongs to. */
+.api-section[data-fy-section] [data-component-part="field-name"] > span {
+  display: none;
+}
+
+/* Code in field descriptions: slimmer side padding, so punctuation sits close to it ("`multiCity`,"). */
+.api-section[data-fy-section] .param-head + .mt-4 > :first-child code {
+  padding-left: 0.3rem !important;
+  padding-right: 0.3rem !important;
+}
+
+/* Error message type: "any" in the spec, shown as what the API sends. fy-endpoint.js marks the pill. */
+[data-component-part="field-info-pill"][data-fy-type="string-or-list"] > span {
+  display: none;
+}
+
+[data-component-part="field-info-pill"][data-fy-type="string-or-list"]::after {
+  content: "string | string[]";
+}
+
+/* Code samples in a page body: a fixed maximum height on the scrolling layer (the viewport), so the code scrolls inside the block so long samples
+   don't push the rest of the page down. Mintlify hides the scrollbar, so show a thin one. */
+#content-area [data-component-part="code-block-root"] [data-component-part="scroll-area-viewport"] {
+  max-height: 24rem;
+  overflow: auto !important;
+  scrollbar-width: thin;
+}
+
+/* Collapsible steps (fy-collapse.js): titles stay visible, content opens on click. */
+.fy-steps-collapsible [data-fy-step] {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  border-radius: 0.375rem;
+}
+
+.fy-steps-collapsible [data-fy-step]:focus-visible {
+  outline: 2px solid var(--fy-purple);
+  outline-offset: 3px;
+}
+
+.fy-steps-collapsible [data-fy-step]::after {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--fy-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.15s ease;
+}
+
+.fy-steps-collapsible [data-fy-open="true"] [data-fy-step]::after {
+  transform: rotate(180deg);
+}
+
+.fy-steps-collapsible [data-fy-open="false"] [data-component-part="step-content"] {
+  display: none;
+}
+
+/* Endpoint reference: environment cards. Sandbox in sky, production in lavender. */
+.fy-envs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.fy-env {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 1rem;
+}
+
+.fy-env-sandbox {
+  background: var(--fy-sky);
+  box-shadow: inset 0 0 0 1px #c3d6f7;
+}
+
+html.dark .fy-env-sandbox {
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.3);
+}
+
+.fy-env-production {
+  background: var(--fy-lavender);
+  box-shadow: inset 0 0 0 1px var(--fy-lavender-strong);
+}
+
+.fy-env-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 !important;
+  color: var(--fy-purple) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fy-env-label svg {
+  background-color: var(--fy-purple) !important;
+}
+
+.fy-env-url {
+  margin: 0 !important;
+}
+
+.fy-env-url code {
+  display: block;
+  padding: 0.55rem 0.75rem !important;
+  border: 0 !important;
+  border-radius: 0.6rem !important;
+  background: var(--fy-card) !important;
+  box-shadow: inset 0 0 0 1px var(--fy-line);
+  color: var(--fy-plum) !important;
+  font-size: 0.85rem !important;
+  overflow-wrap: anywhere;
+}
+
+.fy-env-note {
+  margin: 0 !important;
+  color: var(--fy-muted) !important;
+  font-size: 0.85rem !important;
+  line-height: 1.5;
+}
+
+/* Endpoint reference: next steps as tiles. Linked tiles lift on hover. */
+.fy-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.fy-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 1rem;
+  background: var(--fy-card);
+  box-shadow: inset 0 0 0 1px var(--fy-lavender-strong);
+  color: var(--fy-plum) !important;
+  text-decoration: none !important;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+a.fy-tile:hover {
+  box-shadow: inset 0 0 0 1.5px var(--fy-purple-soft), 0 4px 14px rgba(86, 29, 207, 0.08);
+  transform: translateY(-1px);
+}
+
+.fy-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.25rem;
+  border-radius: 0.6rem;
+  background: var(--fy-lavender);
+}
+
+.fy-tile-icon svg {
+  background-color: var(--fy-purple) !important;
+}
+
+.fy-tile-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.fy-tile-text {
+  color: var(--fy-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.fy-tiles.fy-tiles-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fy-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.fy-tile-call code {
+  padding: 0.15rem 0.45rem !important;
+  border: 0 !important;
+  border-radius: 0.45rem !important;
+  background: var(--fy-lavender) !important;
+  color: var(--fy-plum) !important;
+  font-size: 0.78rem !important;
+}
+
+@media (max-width: 900px) {
+  .fy-envs,
+  .fy-tiles,
+  .fy-tiles.fy-tiles-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Try it playground: optional fields inside nested objects, collapsed by fy-optional.js. The toggle
+   row is the group's ::before, styled like Mintlify's own "Expand N optional fields" row. */
+[data-fy-optional]::before {
+  content: attr(data-fy-label);
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  margin-top: 12px;
+  border: 1px solid rgb(229 231 235);
+  border-radius: 10px;
+  background: rgb(249 250 251);
+  color: rgb(75 85 99);
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+[data-fy-optional]:hover::before {
+  background: rgb(243 244 246);
+}
+[data-fy-optional="closed"] > * {
+  display: none !important;
+}
+html.dark [data-fy-optional]::before {
+  border-color: rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.05);
+  color: rgb(156 163 175);
+}
+html.dark [data-fy-optional]:hover::before {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* Try it playground: hide Mintlify's page-wide "Expand optional fields" button. Each object keeps its
+   own expand row, including the top-level one. */
+[data-testid="optional-fields-toggle"] {
+  display: none !important;
+}
