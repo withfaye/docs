@@ -261,9 +261,9 @@
         "java",
         "go"
       ],
-      "defaults": "all",
+      "defaults": "required",
       "prefill": true
     },
-    "optional": "expanded"
+    "optional": "collapsed"
   }
 }

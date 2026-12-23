@@ -6,7 +6,7 @@
 //      JS_YAML=../empanda-partner-api/node_modules/js-yaml \
 //        node scripts/sync-openapi.cjs ../empanda-partner-api/openapi.yaml api-reference/openapi.yaml
 //
-// The generated spec is used as-is, except that only the production and sandbox servers are kept,
+// The generated spec is used as-is, except that only the sandbox server is kept,
 // and version labels and internal backend details are removed from titles and descriptions.
 // The V1 quote and purchase endpoints are not published: the API already hides them from its spec.
 // Which endpoints appear in the docs is controlled by the explicit endpoint lists in docs.json.
@@ -15,11 +15,12 @@ const yaml = require(require("path").resolve(process.env.JS_YAML));
 const [generated, out] = process.argv.slice(2);
 
 const spec = yaml.load(fs.readFileSync(generated, "utf8"));
-// Partners only use production and sandbox.
-const PUBLIC_SERVERS = ["https://partnerapi.withfaye.com", "https://partnerapi.fayehq.com"];
+// The endpoint pages and the Try it playground only offer sandbox, so readers never send test
+// requests to production. The production URL is given in the introduction guide.
+const PUBLIC_SERVERS = ["https://partnerapi.fayehq.com"];
 spec.servers = (spec.servers || []).filter((s) => PUBLIC_SERVERS.includes(s.url));
 // The docs call the non-production environment "Sandbox".
-const SERVER_NAMES = { "https://partnerapi.withfaye.com": "Production", "https://partnerapi.fayehq.com": "Sandbox" };
+const SERVER_NAMES = { "https://partnerapi.fayehq.com": "Sandbox" };
 for (const s of spec.servers) s.description = SERVER_NAMES[s.url];
 
 const v1Legacy = ["/v1/quote", "/v1/quote/recalculate", "/v1/purchase"].filter((p) => spec.paths[p]);
@@ -58,7 +59,7 @@ const DESCRIPTION_FIXES = [
   [/^Payment service - required field$/, "Your payment provider: `checkOut` for Checkout.com or `stripe` for Stripe. Use the value Faye set up for your account."],
   [/^Country code \(ISO 3166-1 alpha-2\)$/, "Country code (ISO 3166-1 alpha-2)."],
   [/^Value of non-refundable trip costs in \$USD\. Minimum \$1000\. Maximum is \$150,000 or \$50,000 per traveler \(the lower between them\)$/,
-    "Value of non-refundable trip costs in USD."],
+    "Value of non-refundable trip costs in USD, as a whole number."],
   [/^Returns a purchased policy if exists\. In case the policy was reissued .*$/s,
     "Returns a purchased policy. When a policy is modified, both the actual policy and older versions are returned."],
   [/^Generates a price quote based on specified amendment$/,
@@ -76,8 +77,11 @@ const DESCRIPTION_FIXES = [
   // Currency reads "USD", not "$USD".
   [/\$USD\b/g, "USD"],
   [/^Whether the traveller is a driver$/, "Whether the traveller is a driver."],
-  [/^Whether this is the main traveller$/, "Whether this is the main traveller."],
+  [/^Whether this is the main traveller$/, "Whether this is the main traveller. Set it to `true` for one traveller."],
   [/^A unique identifier for the agent triggering this quote$/, "A UUID for the agent requesting the quote."],
+  // residency is hidden, so residence's description doesn't refer to it.
+  [/^Residence information \(backward compatibility - accepts string\)\..*$/s,
+    "Main traveller's state of residence, as a 2-letter US state code, such as `CA`, or the full state name."],
   // The placeholder traveller flag is hidden from the docs, so the names don't refer to it.
   [/^(First|Last) name\. Required for real travellers; omit when isPlaceHolderTraveller is true\.$/, "$1 name."],
   // The docs spell traveller with a double l, like the API's field names.
@@ -214,13 +218,18 @@ R400_CANCEL.content["application/json"].schema.properties.errors = {
   description: "Why Faye couldn't cancel the policy. Only in `Unable to cancel policy` responses.",
 };
 const RESPONSES = {
-  "post /v2/quote/multi": { 400: res("The request failed validation or a trip or product rule.", [
+  // Every pricing service failure, including timeouts, comes back as 400 (empanda-multi-quote-client.service.ts).
+  "post /v2/quote/multi": { 400: res("The request failed validation or a trip or product rule, or Faye couldn't create the quote. `An error happened when creating the multi-quote` means Faye's pricing service didn't answer, for example after a timeout: retry with exponential backoff.", [
     ["Validation", err(400, ["Departure date must be a valid date in the format yyyy-mm-dd"], "Bad Request")],
-    ["Rule", err(400, "Departure date must be in the future.", "Bad Request")],
+    ["Rule", err(400, "Departure date must be before return date.", "Bad Request")],
+    ["No answer", err(400, "An error happened when creating the multi-quote", "Bad Request")],
   ]), 403: R403 },
   "get /v2/quote/multi/{groupHash}": { 400: res("No quotes match the group hash.", [["Unknown group hash", err(400, "No quotes found for the given group hash", "Bad Request")]]), 403: R403 },
   "get /v2/quote/multi/{groupHash}/{hashcode}": { 400: res("The quote couldn't be retrieved.", [["Not retrieved", err(400, "An error happened when getting the quote from multi-quote", "Bad Request")]]), 403: R403 },
-  "post /v2/quote/recalculate": { 400: res("The request failed validation or a trip or product rule.", [["Validation", err(400, ["Cannot provide addons property. Please provide coverageOptions."], "Bad Request")]]), 403: R403 },
+  "post /v2/quote/recalculate": { 400: res("The request failed validation or a trip or product rule, or Faye couldn't recalculate the quote. `An error happened when recalculating the quote` means Faye's pricing service didn't answer, for example after a timeout: retry with exponential backoff.", [
+    ["Validation", err(400, ["Cannot provide addons property. Please provide coverageOptions."], "Bad Request")],
+    ["No answer", err(400, "An error happened when recalculating the quote", "Bad Request")],
+  ]), 403: R403 },
   "post /v2/purchase": {
     // A declined payment's message is the backend's reason, passed through unchanged; the example is a
     // placeholder. With no answer from the backend, the API sends its own message
@@ -231,7 +240,6 @@ const RESPONSES = {
       ["Validation", err(400, ["property cardNumber should not exist"], "Bad Request")],
     ]),
     403: R403,
-    404: res("No advisor matches `advisorId`.", [["Advisor not found", err(404, "No advisor found for given advisor id")]]),
     500: res("Something went wrong while processing. The payment may have gone through: don't retry automatically.", [["Server error", err(500, "Internal server error")]]),
   },
   "get /v1/product": { 403: R403 },
@@ -245,12 +253,13 @@ const RESPONSES = {
 // the order the docs and request samples show.
 const DOCS_HIDDEN = {
   TravellerDto: ["profileImage", "isPlaceHolderTraveller"],
-  CreateMultiQuoteDto: ["timezone", "utms", "residence", "residency", "coverageOptions"],
+  CreateMultiQuoteDto: ["timezone", "utms", "residency", "coverageOptions"],
   PlaceDetailsDto: ["areaLevel1", "locality", "label", "googleId", "fullCountryName"],
-  // address is replaced by address fields on each traveller (see the Purchase policy block below).
-  SaveAndPayDto: ["osInfoDto", "address"],
+  SaveAndPayDto: ["osInfoDto"],
   // Requote: partners change a purchased policy with the amendment endpoints, not this flag.
   RecalculateQuoteDto: ["isAmendment"],
+  // Purchase policy fills plans only when the backend still sends savedPoliciesInfos, which it no longer does.
+  PurchasePolicyDto: ["plans"],
   // Partners only send the payment provider and its card token.
   PaymentInfoDto: [
     "quoteId", "paymentIntent", "paymentMethod", "customer", "paymentIp", "paymentMethodNonce",
@@ -269,8 +278,19 @@ for (const [name, fields] of Object.entries(DOCS_HIDDEN)) {
     if (schema.required && !schema.required.length) delete schema.required;
   }
 }
-// Examples that match what the description promises.
-const EXAMPLES = { CreateMultiQuoteDto: { advisorId: "482915037264" } };
+// Examples that match what the description promises. Trip dates sit in the future (2027), because the
+// playground prefills them and trips can't start in the past. The initial deposit date sits in the past,
+// because it can't be in the future.
+const EXAMPLES = {
+  CreateMultiQuoteDto: {
+    advisorId: "482915037264",
+    departureDate: "2027-05-18T00:00:00.000Z",
+    returnDate: "2027-05-30T00:00:00.000Z",
+  },
+  RecalculateQuoteDto: { tripStartDate: "2027-06-15T00:00:00.000Z", tripEndDate: "2027-06-30T00:00:00.000Z" },
+  CarDateDto: { startDate: "2027-05-18T00:00:00.000Z", endDate: "2027-05-19T00:00:00.000Z" },
+  InitialDepositBaseCoverageOptionRequestDto: { initialDepositDate: "2026-12-15T00:00:00.000Z" },
+};
 for (const [name, fields] of Object.entries(EXAMPLES)) {
   for (const [field, example] of Object.entries(fields)) {
     const prop = schemas[name] && schemas[name].properties && schemas[name].properties[field];
@@ -281,23 +301,38 @@ for (const [name, fields] of Object.entries(EXAMPLES)) {
     prop.example = example;
   }
 }
-// Ahead of the API: the docs show these fields before the API accepts them (tripType, userId, travellers[].state, travellers[].country). A product decision.
+// Ahead of the API: the docs show these fields before the API accepts them (context, tripType,
+// travellers[].state, travellers[].country). A product decision.
 // Until the API ships them, requests built from the docs fail (no residency) or lose data
-// (numberOfTravellers is ignored). Remove each entry once the generated spec has the field.
-const DOCS_ADDED = {
-  CreateMultiQuoteDto: {
+// (numberOfTravellers and context are ignored). Remove each entry once the generated spec has the field.
+// Get quote and Requote share the context object. Inline, not a $ref: Mintlify renders a referenced
+// object (allOf) with a narrower layout.
+const CONTEXT = {
+  type: "object",
+  description: "Your own references for the quote.",
+  properties: {
     userId: {
       type: "string",
       description: "A UUID for your user who requests the quote.",
       example: "730194826551",
     },
+    orderId: {
+      type: "string",
+      description: "Your order or booking ID.",
+      example: "ORD-20270815-4821",
+    },
+  },
+};
+const DOCS_ADDED = {
+  RecalculateQuoteDto: { context: CONTEXT },
+  CreateMultiQuoteDto: {
+    context: CONTEXT,
     tripType: {
       type: "string",
-      nullable: true,
-      default: null,
+      default: "roundTrip",
       // Options are listed in the description, so they read before the multiCity rule.
       description:
-        "Type of trip. Options are: `roundTrip`, `oneWay`, `multiCity`. For `multiCity`, send two or more countries in `destination`. Defaults to `null`.",
+        "Type of trip. Options are: `roundTrip`, `oneWay`, `multiCity`. For `multiCity`, send two or more countries in `destination`. Defaults to `roundTrip`.",
     },
   },
   TravellerDto: {
@@ -336,10 +371,28 @@ for (const [name, renames] of Object.entries(DOCS_RENAMED)) {
     if (schemas[name].required) schemas[name].required = schemas[name].required.map((f) => (f === from ? to : f));
   }
 }
+// Ahead of the API: defaults the docs promise for fields the API doesn't apply yet (it ignores
+// numberOfTravellers and has no default for noTravellers). A product decision.
+const DOCS_DEFAULTS = { CreateMultiQuoteDto: { numberOfTravellers: 2 } };
+for (const [name, fields] of Object.entries(DOCS_DEFAULTS)) {
+  for (const [field, value] of Object.entries(fields)) {
+    const prop = schemas[name].properties[field];
+    if (!prop) {
+      console.error(`Missing property for default: ${name}.${field}`);
+      process.exit(1);
+    }
+    if ("default" in prop) {
+      console.error(`${name}.${field} now has a default from the API: remove it from DOCS_DEFAULTS`);
+      process.exit(1);
+    }
+    prop.default = value;
+    prop.description = `${prop.description} Defaults to \`${value}\`.`;
+  }
+}
 // Fields the docs show as required although the API accepts requests without them. A product decision:
 // partners should always send them. This deliberately departs from the code, which marks them @IsOptional
 // or doesn't have them yet (DOCS_ADDED fields, so this runs after those are added).
-const DOCS_REQUIRED = { CreateMultiQuoteDto: ["tripCost"], TravellerDto: ["state", "country"], PaymentInfoDto: ["paymentToken"] };
+const DOCS_REQUIRED = { CreateMultiQuoteDto: ["tripCost", "residence"], TravellerDto: ["state", "country", "mainTraveller"], PaymentInfoDto: ["paymentToken"] };
 for (const [name, fields] of Object.entries(DOCS_REQUIRED)) {
   const schema = schemas[name];
   if (!schema) {
@@ -368,48 +421,12 @@ for (const [name, fields] of Object.entries(DOCS_NO_LENGTH)) {
     delete prop.maxLength;
   }
 }
-// Ahead of the API: fields the docs group into a nested object that the API reads at the top level.
-// Runs after DOCS_ADDED and DOCS_REQUIRED, so added and required fields move with their group. Fields keep
-// the order listed here.
-const DOCS_GROUPED = {
-  CreateMultiQuoteDto: {
-    trip: {
-      description: "Trip details.",
-      fields: ["departureDate", "returnDate", "destination", "tripCost", "tripType", "numberOfTravellers"],
-    },
-    context: {
-      description: "Who is requesting the quote.",
-      fields: ["advisorId", "userId"],
-    },
-  },
-};
-for (const [name, groups] of Object.entries(DOCS_GROUPED)) {
-  const parent = schemas[name];
-  for (const [group, { description, array, fields }] of Object.entries(groups)) {
-    if (parent.properties[group]) {
-      console.error(`${name}.${group} now comes from the API: remove it from DOCS_GROUPED`);
-      process.exit(1);
-    }
-    const properties = {};
-    for (const field of fields) {
-      if (!parent.properties[field]) {
-        console.error(`Missing property to group: ${name}.${field}`);
-        process.exit(1);
-      }
-      properties[field] = parent.properties[field];
-      delete parent.properties[field];
-    }
-    const required = (parent.required || []).filter((f) => fields.includes(f));
-    // Inline, not a $ref: Mintlify renders a referenced object (allOf) with a narrower layout.
-    // array: true makes the group an array of such objects (travellers[].address).
-    const object = { type: "object", properties, ...(required.length ? { required } : {}) };
-    parent.properties[group] = array ? { type: "array", description, items: object } : { ...object, description };
-    parent.required = [...(parent.required || []).filter((f) => !fields.includes(f)), ...(required.length ? [group] : [])];
-  }
-}
-
 // Descriptions for fields the API leaves undescribed.
-const DOCS_DESCRIPTIONS = { PaymentInfoDto: { paymentToken: "The single-use card token from your payment provider." } };
+// The API requires an email only for the main traveller (multiQuotes/utils/validations.utils.ts).
+const DOCS_DESCRIPTIONS = {
+  PaymentInfoDto: { paymentToken: "The single-use card token from your payment provider." },
+  TravellerDto: { email: "Email address. Required for the main traveller." },
+};
 for (const [name, fields] of Object.entries(DOCS_DESCRIPTIONS)) {
   for (const [field, description] of Object.entries(fields)) {
     const prop = schemas[name].properties[field];
@@ -423,7 +440,7 @@ for (const [name, fields] of Object.entries(DOCS_DESCRIPTIONS)) {
 // paymentService's description lists its values, so the separate Options row would repeat them.
 delete schemas.PaymentInfoDto.properties.paymentService.enum;
 // Ahead of the API: the traveller carries its street address, which the API reads from Purchase policy's
-// top-level address object. Shared by Get quote, Requote, and Purchase policy.
+// top-level address object. Shared by Get quote and Requote.
 const TRAVELLER_ADDRESS_FIELDS = {
   streetAndNumber: "Street address and number.",
   city: "City.",
@@ -441,10 +458,45 @@ for (const [key, description] of Object.entries(TRAVELLER_ADDRESS_FIELDS)) {
   }
   schemas.TravellerDto.properties[key] = { ...source, description };
 }
+// Purchase policy's address: the policy holder's home address. The API's address is a $ref to ResidencyDto,
+// which also carries Google Places fields (locality, label, googleId, fullCountryName) partners don't use.
+// Inline, with only these fields: Mintlify renders a referenced object (allOf) with a narrower layout.
+// areaLevel1 is required whenever address is sent (residency.dto.ts).
+const PURCHASE_ADDRESS_FIELDS = {
+  streetAndNumber: "Street address and number.",
+  apartment: "Apartment or unit number.",
+  city: "City.",
+  zipCode: "ZIP code.",
+  areaLevel1: "State, as a 2-letter US state code, such as `CA`, or the full state name.",
+  country: "Country code. Only `US` is supported. Defaults to `US`.",
+};
+{
+  const address = schemas.SaveAndPayDto.properties.address;
+  if (!address) {
+    console.error("Missing property: SaveAndPayDto.address");
+    process.exit(1);
+  }
+  const properties = {};
+  for (const [key, description] of Object.entries(PURCHASE_ADDRESS_FIELDS)) {
+    const source = schemas.ResidencyDto.properties[key];
+    if (!source) {
+      console.error(`Missing address property: ResidencyDto.${key}`);
+      process.exit(1);
+    }
+    const { nullable, enum: _enum, minLength, maxLength, ...rest } = source;
+    properties[key] = { ...rest, description };
+  }
+  schemas.SaveAndPayDto.properties.address = {
+    type: "object",
+    description: "The policy holder's home address.",
+    properties,
+    required: ["areaLevel1"],
+  };
+}
 const PROPERTY_ORDER = {
-  TravellerDto: ["dateOfBirth", "state", "country", "firstName", "lastName", "email", "streetAndNumber", "city", "zipCode"],
-  CreateMultiQuoteDto: ["trip", "travellers", "context"],
-  SaveAndPayDto: ["policyCodeHash"],
+  TravellerDto: ["dateOfBirth", "state", "country", "email", "mainTraveller", "firstName", "lastName", "streetAndNumber", "city", "zipCode"],
+  CreateMultiQuoteDto: ["departureDate", "returnDate", "destination", "tripCost", "tripType", "numberOfTravellers", "residence", "travellers", "advisorId", "context"],
+  SaveAndPayDto: ["policyCodeHash", "paymentInfo", "address"],
   PaymentInfoDto: ["paymentService", "paymentToken"],
 };
 for (const [name, first] of Object.entries(PROPERTY_ORDER)) {
@@ -455,50 +507,18 @@ for (const [name, first] of Object.entries(PROPERTY_ORDER)) {
   schemas[name].properties = ordered;
 }
 
-// Ahead of the API: Purchase policy takes a required travellers[] with exactly Get quote's traveller fields
-// (TravellerDto, street address included). Only the required list differs: Get quote requires dateOfBirth,
-// state, and country; Purchase policy also requires the names and email. Each lists its required fields first.
-const PURCHASE_TRAVELLER_REQUIRED = ["firstName", "lastName", "email", "dateOfBirth", "state", "country"];
-{
-  const traveller = schemas.TravellerDto;
-  if (schemas.SaveAndPayDto.properties.travellers) {
-    console.error("SaveAndPayDto.travellers now comes from the API: remove the Purchase policy travellers block");
-    process.exit(1);
-  }
-  const properties = {};
-  for (const key of PURCHASE_TRAVELLER_REQUIRED) properties[key] = traveller.properties[key];
-  for (const key of Object.keys(traveller.properties)) if (!(key in properties)) properties[key] = traveller.properties[key];
-  schemas.SaveAndPayDto.properties.travellers = {
-    type: "array",
-    description: "List of travellers.",
-    items: { type: "object", properties, required: [...PURCHASE_TRAVELLER_REQUIRED] },
-  };
-  schemas.SaveAndPayDto.required = [...new Set([...(schemas.SaveAndPayDto.required || []), "travellers"])];
-}
-
-// Every documented endpoint lists the same two headers, Authorization then Content-Type, like the
-// request samples do. They replace whatever the API's decorators declare, so the wording matches on
-// every page. Content-Type has no enum or default, so the page shows "Value" instead of
-// "Available options" and a default pill.
-const AUTHORIZATION = {
-  name: "Authorization",
-  in: "header",
-  required: true,
-  description: "Bearer token. See [Authentication](/flights/authentication).",
-  schema: { type: "string" },
-};
-const CONTENT_TYPE = {
-  name: "Content-Type",
-  in: "header",
-  required: true,
-  description: "Value: `application/json`",
-  schema: { type: "string" },
-};
+// The bearer security scheme is the only Authorization field: Try it adds the "Bearer " prefix and
+// the samples show "Bearer <token>". Any Authorization or Content-Type header the API's decorators
+// declare is removed, so the page doesn't list Authorization twice. Content-Type is left out too:
+// Mintlify ignores a header's example, default, and enum, so a declared Content-Type shows as an
+// empty required field in Try it. Undeclared, Mintlify sends application/json from the request
+// body's media type.
+spec.components.securitySchemes.bearer.description = "Bearer token. See [Authentication](/flights/authentication).";
 for (const key of Object.keys(RESPONSES)) {
   const [method, path] = key.split(" ");
   const op = spec.paths[path][method];
   const rest = (op.parameters || []).filter((p) => !(p.in === "header" && /^(authorization|content-type)$/i.test(p.name)));
-  op.parameters = [AUTHORIZATION, CONTENT_TYPE, ...rest];
+  op.parameters = rest;
 }
 
 // NestJS returns 201 for every POST and 200 for GET and DELETE unless a route sets @HttpCode.

@@ -1387,3 +1387,41 @@ a.fy-tile:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Try it playground: optional fields inside nested objects, collapsed by fy-optional.js. The toggle
+   row is the group's ::before, styled like Mintlify's own "Expand N optional fields" row. */
+[data-fy-optional]::before {
+  content: attr(data-fy-label);
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  margin-top: 12px;
+  border: 1px solid rgb(229 231 235);
+  border-radius: 10px;
+  background: rgb(249 250 251);
+  color: rgb(75 85 99);
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+[data-fy-optional]:hover::before {
+  background: rgb(243 244 246);
+}
+[data-fy-optional="closed"] > * {
+  display: none !important;
+}
+html.dark [data-fy-optional]::before {
+  border-color: rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.05);
+  color: rgb(156 163 175);
+}
+html.dark [data-fy-optional]:hover::before {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* Try it playground: hide Mintlify's page-wide "Expand optional fields" button. Each object keeps its
+   own expand row, including the top-level one. */
+[data-testid="optional-fields-toggle"] {
+  display: none !important;
+}

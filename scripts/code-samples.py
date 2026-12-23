@@ -213,18 +213,28 @@ def request_samples(method, path, body=None):
 # Shared data
 # ---------------------------------------------------------------------------
 
+TRAVELLER = {
+    "dateOfBirth": "1985-05-15", "state": "CA", "country": "US",
+    "email": "jane.doe@example.com", "mainTraveller": True, "firstName": "Jane", "lastName": "Doe",
+    "streetAndNumber": "123 Main St", "city": "San Francisco", "zipCode": "94102",
+    "isDriver": False,
+}
+
 QUOTE_BODY = {
-    "trip": {
-        "departureDate": "2026-08-15",
-        "returnDate": "2026-08-22",
-        "destination": [{"country": "FR"}],
-        "tripCost": 5200,
-        "tripType": "roundTrip",
-    },
-    "travellers": [{
-        "dateOfBirth": "1985-05-15", "firstName": "Jane", "lastName": "Doe",
-        "email": "jane.doe@example.com", "state": "CA", "country": "US", "isDriver": False, "mainTraveller": True,
-    }],
+    "departureDate": "2027-08-15",
+    "returnDate": "2027-08-22",
+    "destination": [{"country": "FR"}],
+    "tripCost": 5200,
+    "tripType": "roundTrip",
+    "residence": "CA",
+    "travellers": [TRAVELLER],
+}
+
+# Requote with updated traveller details. travellers replaces the quote's full list.
+REQUOTE_BODY = {
+    "quoteHash": "abc123def456",
+    "tripCost": 6100,
+    "travellers": [TRAVELLER],
 }
 
 QUOTES_201 = {
@@ -257,7 +267,7 @@ RECALC_BODY = {
     "tripCost": 7500,
     "coverageOptions": {
         "trcOption": {"selected": True},
-        "cfarOption": {"selected": True, "initialDepositDate": "2026-05-01"},
+        "cfarOption": {"selected": True, "initialDepositDate": "2026-12-15"},
     },
 }
 
@@ -281,11 +291,16 @@ RECALC_201 = {
 
 PURCHASE_BODY = {
     "policyCodeHash": "abc123def456",
-    "travellers": [{
-        "firstName": "Jane", "lastName": "Doe", "email": "jane.doe@example.com",
-        "dateOfBirth": "1985-05-15", "state": "CA", "country": "US", "mainTraveller": True,
-    }],
     "paymentInfo": {"paymentService": "checkOut", "paymentToken": "tok_checkout_single_use_token"},
+}
+
+# Purchase with the optional policy holder address, shown in a collapsed section of the Policies guide.
+PURCHASE_ADDRESS_BODY = {
+    **PURCHASE_BODY,
+    "address": {
+        "streetAndNumber": "123 Main St", "apartment": "Apt 4B", "city": "San Francisco",
+        "zipCode": "94102", "areaLevel1": "CA", "country": "US",
+    },
 }
 
 PURCHASE_201 = {
@@ -392,9 +407,11 @@ SECTIONS = {
     "flights/quotes.mdx": {
         "quote-request": api("Get quote", "POST", "/v2/quote/multi", QUOTE_BODY, []),
         "quote-response": custom("Get quote response", {}, [("201 Created", QUOTES_201)]),
+        "requote-request": api("Requote", "POST", "/v2/quote/recalculate", REQUOTE_BODY, []),
     },
     "flights/policies.mdx": {
         "purchase-request": api("Purchase policy", "POST", "/v2/purchase", PURCHASE_BODY, []),
+        "purchase-address-request": api("Purchase policy with address", "POST", "/v2/purchase", PURCHASE_ADDRESS_BODY, []),
         "purchase-response": custom("Purchase policy response", {}, [("201 Created", PURCHASE_201)]),
     },
     "flights/card-tokenization.mdx": {

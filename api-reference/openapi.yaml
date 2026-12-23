@@ -7,18 +7,6 @@ paths:
         state of residence.
       operationId: QuoteController_getProducts_v1
       parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
         - name: residencyState
           required: false
           in: query
@@ -139,19 +127,7 @@ paths:
     get:
       description: Returns all the available protection products.
       operationId: ProductController_getProducts_v1
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
+      parameters: []
       responses:
         '200':
           description: The products have been successfully retrieved.
@@ -191,18 +167,6 @@ paths:
       description: Returns a single quote from a group.
       operationId: getMultiQuoteByHashcode
       parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
         - name: groupHash
           required: true
           in: path
@@ -271,18 +235,6 @@ paths:
       description: Returns all the quotes in a group.
       operationId: getMultiQuoteByGroupHash
       parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
         - name: groupHash
           required: true
           in: path
@@ -345,19 +297,7 @@ paths:
     post:
       description: Create a quote for applicable insurance products.
       operationId: generateMultiV2
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
+      parameters: []
       requestBody:
         required: true
         content:
@@ -372,7 +312,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/MultiQuoteResponseDto'
         '400':
-          description: The request failed validation or a trip or product rule.
+          description: >-
+            The request failed validation or a trip or product rule, or Faye couldn't create the
+            quote. `An error happened when creating the multi-quote` means Faye's pricing service
+            didn't answer, for example after a timeout: retry with exponential backoff.
           content:
             application/json:
               schema:
@@ -397,7 +340,13 @@ paths:
                 rule:
                   summary: Rule
                   value:
-                    message: Departure date must be in the future.
+                    message: Departure date must be before return date.
+                    error: Bad Request
+                    statusCode: 400
+                no-answer:
+                  summary: No answer
+                  value:
+                    message: An error happened when creating the multi-quote
                     error: Bad Request
                     statusCode: 400
         '403':
@@ -431,19 +380,7 @@ paths:
     post:
       description: Returns new insurance quotes when trip cost, dates, travellers, or add-ons change.
       operationId: recalculateV2
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
+      parameters: []
       requestBody:
         required: true
         content:
@@ -458,7 +395,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/MultiQuoteResponseDto'
         '400':
-          description: The request failed validation or a trip or product rule.
+          description: >-
+            The request failed validation or a trip or product rule, or Faye couldn't recalculate
+            the quote. `An error happened when recalculating the quote` means Faye's pricing service
+            didn't answer, for example after a timeout: retry with exponential backoff.
           content:
             application/json:
               schema:
@@ -472,11 +412,20 @@ paths:
                   statusCode:
                     type: number
                     description: HTTP status code, 400.
-              example:
-                message:
-                  - Cannot provide addons property. Please provide coverageOptions.
-                error: Bad Request
-                statusCode: 400
+              examples:
+                validation:
+                  summary: Validation
+                  value:
+                    message:
+                      - Cannot provide addons property. Please provide coverageOptions.
+                    error: Bad Request
+                    statusCode: 400
+                no-answer:
+                  summary: No answer
+                  value:
+                    message: An error happened when recalculating the quote
+                    error: Bad Request
+                    statusCode: 400
         '403':
           description: >-
             The bearer token is missing, invalid, or inactive, or your account can't use this
@@ -508,19 +457,7 @@ paths:
     post:
       description: Pays for protection and issues the policy.
       operationId: saveAndPayV2
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
+      parameters: []
       requestBody:
         required: true
         content:
@@ -595,21 +532,6 @@ paths:
                 message: Forbidden resource
                 error: Forbidden
                 statusCode: 403
-        '404':
-          description: No advisor matches `advisorId`.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    description: What went wrong. A list of messages when several fields fail validation.
-                  statusCode:
-                    type: number
-                    description: HTTP status code, 404.
-              example:
-                message: No advisor found for given advisor id
-                statusCode: 404
         '500':
           description: >-
             Something went wrong while processing. The payment may have gone through: don't retry
@@ -640,18 +562,6 @@ paths:
         versions are returned.
       operationId: PolicyController_getPolicy[0]_v1
       parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
         - name: policyCode
           required: true
           in: path
@@ -820,19 +730,7 @@ paths:
         <Note>The response returns a `changeKey`. It expires after one hour: `expiration` gives the
         expiry time as a Unix timestamp in milliseconds.</Note>
       operationId: createAmendmentQuote
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
+      parameters: []
       requestBody:
         required: true
         content:
@@ -905,19 +803,7 @@ paths:
         <Note>The payment token (`token`) is required on every request, even when the price doesn't
         change.</Note>
       operationId: applyAmendmentChanges
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
+      parameters: []
       requestBody:
         required: true
         content:
@@ -1000,19 +886,7 @@ paths:
     delete:
       description: Cancels an active policy.
       operationId: cancel
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer token. See [Authentication](/flights/authentication).
-          schema:
-            type: string
-        - name: Content-Type
-          in: header
-          required: true
-          description: 'Value: `application/json`'
-          schema:
-            type: string
+      parameters: []
       requestBody:
         required: true
         content:
@@ -1119,8 +993,6 @@ tags:
   - name: Purchase
     description: Travel protection purchase
 servers:
-  - url: https://partnerapi.withfaye.com
-    description: Production
   - url: https://partnerapi.fayehq.com
     description: Sandbox
 components:
@@ -1129,7 +1001,7 @@ components:
       scheme: bearer
       bearerFormat: JWT
       type: http
-      description: add token without "Bearer " prefix
+      description: Bearer token. See [Authentication](/flights/authentication).
   schemas:
     PartnerProduct:
       type: object
@@ -1444,7 +1316,7 @@ components:
         initialDepositDate:
           type: string
           description: Initial deposit date
-          example: 2023-05-18T00:00:00.000Z
+          example: '2026-12-15T00:00:00.000Z'
     CarDateDto:
       type: object
       properties:
@@ -1452,12 +1324,12 @@ components:
           format: date-time
           type: string
           description: Start date of car rental
-          example: 2023-05-18T00:00:00.000Z
+          example: '2027-05-18T00:00:00.000Z'
         endDate:
           format: date-time
           type: string
           description: End date of car rental
-          example: 2023-05-19T00:00:00.000Z
+          example: '2027-05-19T00:00:00.000Z'
         noOfCars:
           type: number
           description: Number of cars
@@ -1561,11 +1433,6 @@ components:
           type: string
           description: Policy ID of all travellers
           example: P23-1234
-        plans:
-          description: An object of a policy ID for each traveller.
-          type: array
-          items:
-            $ref: '#/components/schemas/PolicyholderDto'
         totalPrice:
           type: number
           description: The price that was charged
@@ -2036,6 +1903,14 @@ components:
           type: string
           description: Country of residence.
           example: US
+        email:
+          type: string
+          description: Email address. Required for the main traveller.
+          example: john.doe@example.com
+        mainTraveller:
+          type: boolean
+          description: Whether this is the main traveller. Set it to `true` for one traveller.
+          example: true
         firstName:
           type: string
           description: First name.
@@ -2044,10 +1919,6 @@ components:
           type: string
           description: Last name.
           example: Doe
-        email:
-          type: string
-          description: Email address.
-          example: john.doe@example.com
         streetAndNumber:
           type: string
           description: Street address and number.
@@ -2067,76 +1938,78 @@ components:
           type: boolean
           description: Whether the traveller is a driver.
           example: false
-        mainTraveller:
-          type: boolean
-          description: Whether this is the main traveller.
-          example: true
       required:
         - dateOfBirth
         - state
         - country
+        - mainTraveller
     CreateMultiQuoteDto:
       type: object
       properties:
-        trip:
-          type: object
-          properties:
-            departureDate:
-              type: string
-              format: date
-              description: First day of trip.
-              example: 2023-05-18T00:00:00.000Z
-            returnDate:
-              type: string
-              format: date
-              description: Last day of trip.
-              example: 2023-05-30T00:00:00.000Z
-            destination:
-              description: List of destinations. Either destination or destinations must be provided.
-              type: array
-              items:
-                $ref: '#/components/schemas/PlaceDetailsDto'
-            tripCost:
-              type: number
-              description: Value of non-refundable trip costs in USD.
-              example: '5200'
-            tripType:
-              type: string
-              nullable: true
-              default: null
-              description: >-
-                Type of trip. Options are: `roundTrip`, `oneWay`, `multiCity`. For `multiCity`, send
-                two or more countries in `destination`. Defaults to `null`.
-            numberOfTravellers:
-              type: number
-              description: The number of travellers.
-              example: 2
-          required:
-            - departureDate
-            - returnDate
-            - destination
-            - tripCost
-          description: Trip details.
+        departureDate:
+          type: string
+          format: date
+          description: First day of trip.
+          example: '2027-05-18T00:00:00.000Z'
+        returnDate:
+          type: string
+          format: date
+          description: Last day of trip.
+          example: '2027-05-30T00:00:00.000Z'
+        destination:
+          description: List of destinations. Either destination or destinations must be provided.
+          type: array
+          items:
+            $ref: '#/components/schemas/PlaceDetailsDto'
+        tripCost:
+          type: number
+          description: Value of non-refundable trip costs in USD, as a whole number.
+          example: '5200'
+        tripType:
+          type: string
+          default: roundTrip
+          description: >-
+            Type of trip. Options are: `roundTrip`, `oneWay`, `multiCity`. For `multiCity`, send two
+            or more countries in `destination`. Defaults to `roundTrip`.
+        numberOfTravellers:
+          type: number
+          description: The number of travellers. Defaults to `2`.
+          example: 2
+          default: 2
+        residence:
+          type: string
+          description: >-
+            Main traveller's state of residence, as a 2-letter US state code, such as `CA`, or the
+            full state name.
+          example: CA
         travellers:
           description: List of travellers.
           type: array
           items:
             $ref: '#/components/schemas/TravellerDto'
+        advisorId:
+          type: string
+          description: A UUID for the agent requesting the quote.
+          example: '482915037264'
         context:
           type: object
+          description: Your own references for the quote.
           properties:
-            advisorId:
-              type: string
-              description: A UUID for the agent requesting the quote.
-              example: '482915037264'
             userId:
               type: string
               description: A UUID for your user who requests the quote.
               example: '730194826551'
-          description: Who is requesting the quote.
+            orderId:
+              type: string
+              description: Your order or booking ID.
+              example: ORD-20270815-4821
       required:
+        - departureDate
+        - returnDate
+        - destination
         - travellers
-        - trip
+        - tripCost
+        - residence
     RecalculateQuoteDto:
       type: object
       properties:
@@ -2145,11 +2018,11 @@ components:
           description: >-
             Start date of the trip in ISO format. Either departureDate or tripStartDate must be
             provided.
-          example: 2024-06-15T00:00:00.000Z
+          example: '2027-06-15T00:00:00.000Z'
         tripEndDate:
           type: string
           description: End date of the trip in ISO format. Either returnDate or tripEndDate must be provided.
-          example: 2024-06-30T00:00:00.000Z
+          example: '2027-06-30T00:00:00.000Z'
         quoteHash:
           type: string
           description: Quote hash identifier. Provide exactly one of quoteHash or groupHash.
@@ -2174,6 +2047,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TravellerDto'
+        context:
+          type: object
+          description: Your own references for the quote.
+          properties:
+            userId:
+              type: string
+              description: A UUID for your user who requests the quote.
+              example: '730194826551'
+            orderId:
+              type: string
+              description: Your order or booking ID.
+              example: ORD-20270815-4821
     PaymentInfoDto:
       type: object
       properties:
@@ -2212,70 +2097,38 @@ components:
           description: Payment information
           allOf:
             - $ref: '#/components/schemas/PaymentInfoDto'
-        travellers:
-          type: array
-          description: List of travellers.
-          items:
-            type: object
-            properties:
-              firstName:
-                type: string
-                description: First name.
-                example: John
-              lastName:
-                type: string
-                description: Last name.
-                example: Doe
-              email:
-                type: string
-                description: Email address.
-                example: john.doe@example.com
-              dateOfBirth:
-                format: date-time
-                type: string
-                description: Date of birth.
-                example: 1985-05-15T00:00:00.000Z
-              state:
-                type: string
-                description: State of residence, as a 2-letter US state code or the full state name.
-                example: CA
-              country:
-                type: string
-                description: Country of residence.
-                example: US
-              streetAndNumber:
-                type: string
-                description: Street address and number.
-                example: 123 Main St
-                nullable: true
-              city:
-                type: string
-                description: City.
-                example: San Francisco
-                nullable: true
-              zipCode:
-                type: string
-                description: ZIP code.
-                example: '94102'
-                nullable: true
-              isDriver:
-                type: boolean
-                description: Whether the traveller is a driver.
-                example: false
-              mainTraveller:
-                type: boolean
-                description: Whether this is the main traveller.
-                example: true
-            required:
-              - firstName
-              - lastName
-              - email
-              - dateOfBirth
-              - state
-              - country
+        address:
+          type: object
+          description: The policy holder's home address.
+          properties:
+            streetAndNumber:
+              type: string
+              description: Street address and number.
+              example: 123 Main St
+            apartment:
+              type: string
+              description: Apartment or unit number.
+              example: Apt 4B
+            city:
+              type: string
+              description: City.
+              example: San Francisco
+            zipCode:
+              type: string
+              description: ZIP code.
+              example: '94102'
+            areaLevel1:
+              type: string
+              description: State, as a 2-letter US state code, such as `CA`, or the full state name.
+              example: CA
+            country:
+              type: string
+              description: Country code. Only `US` is supported. Defaults to `US`.
+              example: US
+          required:
+            - areaLevel1
       required:
         - paymentInfo
         - policyCodeHash
-        - travellers
 security:
   - bearer: []
