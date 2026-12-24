@@ -253,7 +253,8 @@ const RESPONSES = {
 // the order the docs and request samples show.
 const DOCS_HIDDEN = {
   TravellerDto: ["profileImage", "isPlaceHolderTraveller"],
-  CreateMultiQuoteDto: ["timezone", "utms", "residency", "coverageOptions"],
+  // advisorId: partners don't send it in quote requests.
+  CreateMultiQuoteDto: ["timezone", "utms", "residency", "coverageOptions", "advisorId"],
   PlaceDetailsDto: ["areaLevel1", "locality", "label", "googleId", "fullCountryName"],
   SaveAndPayDto: ["osInfoDto"],
   // Requote: partners change a purchased policy with the amendment endpoints, not this flag.
@@ -282,10 +283,11 @@ for (const [name, fields] of Object.entries(DOCS_HIDDEN)) {
 // playground prefills them and trips can't start in the past. The initial deposit date sits in the past,
 // because it can't be in the future.
 const EXAMPLES = {
+  // Get quote dates must be yyyy-mm-dd exactly (create-multi-quote-V2.dto.ts), so no time part.
   CreateMultiQuoteDto: {
-    advisorId: "482915037264",
-    departureDate: "2027-05-18T00:00:00.000Z",
-    returnDate: "2027-05-30T00:00:00.000Z",
+    departureDate: "2027-11-30",
+    returnDate: "2027-12-30",
+    tripCost: 1000,
   },
   RecalculateQuoteDto: { tripStartDate: "2027-06-15T00:00:00.000Z", tripEndDate: "2027-06-30T00:00:00.000Z" },
   CarDateDto: { startDate: "2027-05-18T00:00:00.000Z", endDate: "2027-05-19T00:00:00.000Z" },
@@ -495,7 +497,7 @@ const PURCHASE_ADDRESS_FIELDS = {
 }
 const PROPERTY_ORDER = {
   TravellerDto: ["dateOfBirth", "state", "country", "email", "mainTraveller", "firstName", "lastName", "streetAndNumber", "city", "zipCode"],
-  CreateMultiQuoteDto: ["departureDate", "returnDate", "destination", "tripCost", "tripType", "numberOfTravellers", "residence", "travellers", "advisorId", "context"],
+  CreateMultiQuoteDto: ["departureDate", "returnDate", "destination", "tripCost", "tripType", "numberOfTravellers", "residence", "travellers", "context"],
   SaveAndPayDto: ["policyCodeHash", "paymentInfo", "address"],
   PaymentInfoDto: ["paymentService", "paymentToken"],
 };

@@ -1950,12 +1950,12 @@ components:
           type: string
           format: date
           description: First day of trip.
-          example: '2027-05-18T00:00:00.000Z'
+          example: '2027-11-30'
         returnDate:
           type: string
           format: date
           description: Last day of trip.
-          example: '2027-05-30T00:00:00.000Z'
+          example: '2027-12-30'
         destination:
           description: List of destinations. Either destination or destinations must be provided.
           type: array
@@ -1964,7 +1964,7 @@ components:
         tripCost:
           type: number
           description: Value of non-refundable trip costs in USD, as a whole number.
-          example: '5200'
+          example: 1000
         tripType:
           type: string
           default: roundTrip
@@ -1987,10 +1987,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TravellerDto'
-        advisorId:
-          type: string
-          description: A UUID for the agent requesting the quote.
-          example: '482915037264'
         context:
           type: object
           description: Your own references for the quote.
